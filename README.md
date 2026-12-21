@@ -1,106 +1,105 @@
 # NZN Photo Studio V1
 
-โปรแกรมเดสก์ท็อปสำหรับใส่กรอบรูป จัดคอลลาจ และพิมพ์ข้อมูล EXIF บนภาพ เหมาะกับงานที่ต้องใช้กรอบเดียวกันกับรูปหลายใบ ตั้งแต่ภาพเดี่ยวพร้อมแถบข้อมูลกล้องไปจนถึงชุดภาพสำหรับโพสต์ แอปทำงานบนเครื่องและเปิดไฟล์ต้นฉบับแบบอ่านอย่างเดียว
+NZN Photo Studio is an offline desktop app for framing photos, making collages, and printing camera settings on images. Version **1.2.0** includes **32 templates**, **10 camera logos**, and batch JPEG and PNG export. Image processing runs on your computer, with source files opened read-only.
 
-รุ่น **1.2.0** มีเทมเพลต **32 แบบ** และโลโก้กล้อง **10 แบบ** ให้เลือกตาม EXIF หรือเลือกด้วยตัวเอง
+## Download for Windows
 
-## เริ่มใช้งานบน Windows
+| Windows x64 download | Size | How to run |
+| --- | ---: | --- |
+| [Installer](https://github.com/Ntdpz/nzn-photo-studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-setup.exe) | 3.03 MiB | Run the NSIS setup wizard. |
+| [Portable EXE](https://github.com/Ntdpz/nzn-photo-studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-portable.exe) | 11.99 MiB | Open the EXE directly. |
 
-| ไฟล์ Windows x64 | วิธีใช้ |
-| --- | --- |
-| `src-tauri/target/release/nzn-photo-studio.exe` · 11.99 MiB | เปิดไฟล์ Portable ได้โดยตรง |
-| `src-tauri/target/release/bundle/nsis/NZN Photo Studio V1_1.2.0_x64-setup.exe` · 3.03 MiB | เปิดตัวติดตั้ง NSIS แล้วทำตามขั้นตอน |
+Both builds require Microsoft Edge WebView2 Runtime already installed on the computer. Downloads from this private repository require GitHub access to the project. [Release notes](https://github.com/Ntdpz/nzn-photo-studio/releases/tag/v1.2.0) · [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
 
-ไฟล์ทั้งสองเป็นผลลัพธ์จาก Release build และต้องใช้ **Microsoft Edge WebView2 Runtime** ที่มีอยู่ในเครื่อง ตัวติดตั้งตั้งค่าให้ข้ามการดาวน์โหลด Runtime ส่วนผู้ที่เปิดจากซอร์สสามารถสร้างไฟล์ตามขั้นตอนในหัวข้อพัฒนาและ Build [ข้อกำหนดของ Tauri บน Windows](https://v2.tauri.app/start/prerequisites/#windows)
+## Screenshot
 
-### ใส่กรอบแบบภาพอ้างอิง
+![NZN Photo Studio on Windows with the photo gallery, a live Signature Strip preview, and frame settings](docs/images/nzn-photo-studio-windows.png)
 
-1. เปิดแอป กด **Import photos** แล้วเลือก JPEG หรือ PNG คลิกรูปใน Gallery เพื่อดู Preview และติ๊กช่องของรูปที่ต้องการส่งออก
-2. ใน **Frame settings** เลือก **EXIF → Signature Strip** เพื่อทำภาพเต็มขอบพร้อมแถบล่าง โลโก้อยู่ซ้าย รุ่นกล้องและค่าถ่ายอยู่กลาง ทางยาวโฟกัสแสดงด้วยตัวใหญ่ ส่วนเครดิตกับวันเวลาอยู่ขวา
-3. เปิด **Photo text → Camera logo** แล้วใช้ **Auto from EXIF** หรือเลือกแบรนด์จากรายการ กรอก **Photographer**, **Location** หรือ **Caption** ตามที่ต้องการ
-4. กด **Export** เลือก JPEG หรือ PNG กำหนดความละเอียด แล้วกด **Choose folder & export** เพื่อเลือกโฟลเดอร์ปลายทาง
+*The Windows app showing a Signature Strip preview with a sample image and a camera logo selected from EXIF.*
 
-ใช้ [ตารางเทียบภาพอ้างอิง](docs/reference-frames.md) เพื่อหาเทมเพลตจากชื่อไฟล์ตัวอย่าง เช่น `27312.jpg` ใช้ **Signature Strip** และ `27299_0.jpg` ใช้ **Field Notes**
+## Quick start
 
-## เทมเพลตและการปรับภาพ
+1. Click **Import photos** and select JPEG or PNG files. Click a photo in the **Gallery** to preview it, then tick the photos you want to export.
+2. In **Frame settings**, choose **EXIF → Signature Strip** for a full-bleed photo with a footer. The footer places the logo at the left, the camera and shooting settings in the middle, and the credit and capture time at the right.
+3. Open **Photo text → Camera logo** to use **Auto from EXIF** or select a brand. Fill in **Photographer**, **Location**, or **Caption** as needed.
+4. Click **Export**, choose JPEG or PNG and the output size, then click **Choose folder & export**.
 
-| หมวด | เทมเพลต |
+See the [reference-frame map](docs/reference-frames.md) to match a reference image to its template.
+
+## Templates and controls
+
+| Category | Templates |
 | --- | --- |
 | **Frames** | Minimal White, Minimal Black, Polaroid, Custom Frame, Gallery Mat, Soft Print, Glass Print, Warm Paper, Film Negative |
 | **EXIF** | Signature Strip, Split Strip, Credit Strip, Badge Strip, Studio Print, Date Card, Exposure Cards, Camera Header, Field Notes, Ambient Print, EXIF Overlay, Lower Third, Inset Overlay, Photo Credit |
 | **Covers** | Watermark, Brand Cover, Center Stamp, Editorial, Vertical Title, Corner Title |
 | **Collage** | Triptych, Color & Mono, Diptych |
 
-ส่วน **Appearance** ใช้ปรับความกว้างกรอบ สีพื้น สีข้อความ ฟอนต์ ขนาดข้อความ และการวางตำแหน่งตามเทมเพลต สำหรับ **Field Notes** และ **Editorial** ตัวเลือก **Placement** ใช้สลับแถบข้อความระหว่างขอบซ้ายและขวา
+**Appearance** controls the frame width, background and text colors, typeface, text size, and placement. In **Field Notes** and **Editorial**, **Placement** moves the text panel between the left and right edges.
 
-ใน **Photo text** คุณเปิดหรือปิดข้อมูล EXIF ทีละรายการได้ ข้อมูลที่รองรับคือรุ่นกล้อง รุ่นเลนส์ ทางยาวโฟกัส รูรับแสง ความเร็วชัตเตอร์ ISO ชื่อผู้ผลิต และวันเวลาถ่าย ช่อง EXIF ที่แก้จะมีผลกับภาพที่กำลังดู ส่วน **Title**, **Photographer**, **Location** และ **Caption** ใช้กับชุดที่ส่งออกตามเลย์เอาต์ของเทมเพลต กด **Reset text** เพื่อคืนค่า EXIF ของรูปที่กำลังดู
+**Photo text** controls which EXIF fields appear. The app reads the camera make and model, lens model, focal length, aperture, shutter speed, ISO, and capture date. Edits to EXIF text apply to the current photo. **Reset text** restores that photo’s imported values. **Title**, **Photographer**, **Location**, and **Caption** are shared across the selected batch and displayed according to the template.
 
-### โลโก้กล้อง
+### Camera logos
 
-เทมเพลตที่มีตำแหน่งโลโก้จะแสดงตัวเลือก **Camera logo** ใน **Photo text**
+- **Auto from EXIF** selects a logo using the camera make and model. You can choose Samsung, Sony wordmark, Sony Alpha, Canon, Nikon, Fujifilm, Leica, LUMIX, DJI, or Hasselblad manually.
+- **Choose logo file** imports a PNG or JPEG and stores a copy up to 256 pixels on its longest side in saved presets. Transparent PNG logos retain their transparency when composited.
+- **Hide logo** turns off the logo. The control appears in templates with a logo position.
 
-- **Auto from EXIF** ใช้ชื่อผู้ผลิตและรุ่นกล้องของแต่ละภาพเพื่อเลือกโลโก้
-- เลือก Samsung, Sony wordmark, Sony Alpha, Canon, Nikon, Fujifilm, Leica, LUMIX, DJI หรือ Hasselblad ได้เอง เหมาะกับไฟล์ที่ไม่มี EXIF
-- **Choose logo file** รองรับ PNG และ JPEG แอปฝังสำเนาโลโก้ด้านยาวสูงสุด 256 พิกเซลไว้ใน Preset ที่บันทึก โลโก้ PNG โปร่งใสจะคงความโปร่งใสไว้ตอนวางบนกรอบ
-- **Hide logo** ซ่อนโลโก้ในกรอบ
+See the [logo sources and credits](src-tauri/assets/brands/SOURCES.md).
 
-ดู [ที่มาของไฟล์โลโก้](src-tauri/assets/brands/SOURCES.md)
+### Collages
 
-### คอลลาจ
+Selected photos are grouped in Gallery order. **Triptych** uses up to three photos per output, while **Color & Mono** and **Diptych** use two. If one photo remains in a two-photo layout, the app fills both slots with it. Color & Mono converts the second slot to grayscale. Collage text uses EXIF from the first photo, and photos may be cropped to fit their slots.
 
-รูปที่ติ๊กจะถูกจัดกลุ่มตามลำดับแถวใน Gallery **Triptych** ใช้สูงสุดสามรูปต่อไฟล์ ส่วน **Color & Mono** และ **Diptych** ใช้สองรูป หากชุดสุดท้ายของเทมเพลตแบบคู่เหลือรูปเดียว แอปจะใช้รูปนั้นทั้งสองช่อง **Color & Mono** แปลงช่องที่สองเป็นขาวดำ ข้อมูล EXIF ของคอลลาจมาจากรูปแรก และภาพในช่องอาจถูกครอปให้พอดีกับเลย์เอาต์
+### Presets and export
 
-### Preset และการส่งออก
+Name a preset and click **Save preset** to keep the frame settings, shared text, and logo. Select a saved preset and click **Apply** to reuse it. Saving under an existing name updates that preset. Per-photo EXIF edits last for the Gallery session.
 
-ตั้งชื่อใน **Presets** แล้วกด **Save preset** เพื่อเก็บค่ากรอบ ข้อความร่วม และโลโก้ เลือกชื่อแล้วกด **Apply** เพื่อใช้ซ้ำ การบันทึกชื่อเดิมจะอัปเดต Preset นั้น ข้อความ EXIF ที่แก้เฉพาะรูปจะอยู่ในเซสชัน Gallery
-
-| ตัวเลือก | พฤติกรรม |
+| Export option | Behavior |
 | --- | --- |
-| JPEG | เลือกคุณภาพ 1–100 ภาพผลลัพธ์ถูกบีบอัดใหม่ |
-| PNG | เก็บภาพที่เรนเดอร์แล้วแบบ lossless ใน RGB 8 บิต |
-| Full resolution | กรอบภาพเดี่ยวใช้ขนาดพิกเซลหลังปรับ EXIF orientation แล้วเพิ่มพื้นที่กรอบ |
-| Longest edge | จำกัดด้านยาวของไฟล์ผลลัพธ์ทั้งชิ้น รวมกรอบและคอลลาจ เลือกค่าที่กำหนดไว้หรือป้อน 64–20,000 px |
-| Cancel export | หยุดที่จุดตรวจของงานปัจจุบันและเก็บไฟล์ที่ส่งออกเสร็จแล้ว |
+| **JPEG** | Sets output quality from 1 to 100 and recompresses the rendered image. |
+| **PNG** | Saves the rendered image as lossless 8-bit RGB. |
+| **Full resolution** | A single-photo frame keeps the photo’s pixel dimensions after applying EXIF orientation and adds space for the frame. |
+| **Longest edge** | Caps the longest side of the entire output, including the frame. Use a preset or enter 64–20,000 px. |
+| **Cancel export** | Stops at a processing checkpoint and keeps files already written. |
 
-ผลลัพธ์ใช้ชื่อ `ชื่อเดิม-framed.jpg` หรือ `ชื่อเดิม-framed.png` หากชื่อซ้ำจะเพิ่มเลข เช่น `ชื่อเดิม-framed-2.jpg` คอลลาจใช้ชื่อรูปแรกของชุด แอปประกอบ PNG โปร่งใสเข้ากับสีพื้นกรอบ และไฟล์ผลลัพธ์ไม่มี EXIF/GPS หรือโปรไฟล์ ICC เดิม
+Exports use names such as `photo-framed.jpg` or `photo-framed.png`. The app adds a suffix such as `-2` when a name is taken. A collage uses the first photo’s filename. Transparent input PNGs are composited onto the frame background. Exported files omit the source EXIF, GPS data, and ICC color profile.
 
-## พัฒนาและ Build
+## Develop and build
 
-โครงการใช้ **Tauri 2**, **TypeScript**, **Vite**, **CSS** และ **Rust** โค้ด Rust ใช้ `image` สำหรับ JPEG/PNG, `kamadak-exif` สำหรับข้อมูลกล้อง และ `rustybuzz` กับ `ab_glyph` สำหรับจัดรูปและวาดตัวอักษร
+The desktop app uses **Tauri 2**, **TypeScript**, **Vite**, **CSS**, and **Rust**. Rust handles JPEG and PNG processing with `image`, camera metadata with `kamadak-exif`, and text shaping and rendering with `rustybuzz` and `ab_glyph`.
 
-เตรียม Node.js 22.12 ขึ้นไปในสาย 22 หรือ Node.js 24 ขึ้นไป พร้อม npm และ Rust/Cargo 1.94 ขึ้นไป Windows ต้องมี MSVC Build Tools, Windows SDK และ WebView2 ส่วน macOS ต้องมี Xcode Command Line Tools และ Linux ต้องมีชุดเครื่องมือของดิสทริบิวชันรวมถึง GTK และ WebKitGTK [ข้อกำหนดของ Tauri แยกตามระบบ](https://v2.tauri.app/start/prerequisites/)
-
-รันจากโฟลเดอร์โครงการ
+Use Node.js 22.12 or later in the 22.x line, or Node.js 24 or later, with npm and Rust/Cargo 1.94 or later. Windows development requires MSVC Build Tools, the Windows SDK, and WebView2. macOS uses Xcode Command Line Tools, while Linux requires distribution-specific build packages including GTK and WebKitGTK. [Tauri prerequisites by platform](https://v2.tauri.app/start/prerequisites/)
 
 ```sh
 npm ci
 npm run tauri -- dev
 ```
 
-`npm run tauri -- dev` เปิด Vite บน `127.0.0.1:1420` และเปิดหน้าต่าง Desktop สำหรับทดสอบ Import และ Export ผ่าน Tauri
+The development command starts Vite at `127.0.0.1:1420` and opens the desktop window for testing native file import and export.
 
-| ระบบ | คำสั่ง Build บนระบบนั้น |
+| Target | Command to run on that platform |
 | --- | --- |
 | Windows | `npm run tauri -- build --bundles nsis -- --locked` |
 | macOS | `npm run tauri -- build --bundles dmg -- --locked` |
 | Linux | `npm run tauri -- build --bundles appimage,deb -- --locked` |
 
-เครื่องมือ Build จะดาวน์โหลด dependencies และเครื่องมือแพ็กเกจตามที่จำเป็น แอป Release บรรจุ UI ฟอนต์ และโลโก้ไว้กับตัวโปรแกรม การเปิดรูป เรนเดอร์ และส่งออกทำงานบนเครื่อง
+Build tools fetch dependencies and packaging tools as needed. Release builds bundle the UI, fonts, and logos so the app can open, render, and export images offline. Windows output is placed in `src-tauri/target/release/`, with the installer under `bundle/nsis/`.
 
-## โครงสร้างและข้อมูลในเครื่อง
+## Project layout and local data
 
-| ตำแหน่ง | หน้าที่ |
+| Path | Purpose |
 | --- | --- |
-| [`src/`](src/) | UI, Gallery, ตัวเลือกเทมเพลต, Design Tokens และ Tauri IPC |
-| [`src-tauri/src/`](src-tauri/src/) | อ่านรูปและ EXIF, เรนเดอร์, จัดคอลลาจ, บันทึก Preset และส่งออก |
-| [`src-tauri/assets/`](src-tauri/assets/) | ฟอนต์และไฟล์โลโก้ที่บรรจุมากับแอป |
-| [`scripts/`](scripts/) | Windows smoke test และเครื่องมือวัดผล |
+| [`src/`](src/) | UI, Gallery, template controls, design tokens, and Tauri IPC |
+| [`src-tauri/src/`](src-tauri/src/) | Image loading, EXIF, rendering, collage assembly, presets, and export |
+| [`src-tauri/assets/`](src-tauri/assets/) | Bundled fonts and camera logos |
+| [`scripts/`](scripts/) | Windows smoke tests and performance tools |
 
-ตัวแอปใช้ renderer เดียวกันกับ Preview และ Export โดยใช้ภาพย่อระหว่างปรับกรอบและอ่านต้นฉบับใหม่ตอน Export งานพิกเซลทำทีละชุดบน Rust worker ภาพนำเข้ารองรับสูงสุด 80 ล้านพิกเซลและ 20,000 px ต่อด้าน [สถาปัตยกรรม](ARCHITECTURE.md)
+Preview and export share the same renderer. The app uses a reduced image for preview and reopens the source for export. Rust processes full-resolution inputs one at a time. Import supports up to 80 megapixels and 20,000 pixels per side. [Architecture](ARCHITECTURE.md)
 
-Preset เก็บใน `presets.json` ใต้ Tauri app data directory ของผู้ใช้ บน Windows คือ `%APPDATA%\studio.nzn.photo\presets.json` ตัวเลือก Light/Dark อยู่ใน local storage ของ WebView ส่วน Gallery อยู่ในหน่วยความจำของเซสชัน
+Presets are stored in `presets.json` under the user’s Tauri app data directory. On Windows the path is `%APPDATA%\studio.nzn.photo\presets.json`. The light or dark theme is saved in WebView local storage. The Gallery lasts for the current session.
 
-## ทดสอบ
+## Testing
 
 ```sh
 npm run build
@@ -108,22 +107,22 @@ cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings
 ```
 
-หลัง Build Windows Release ใช้ `node scripts/windows-smoke.mjs` เพื่อรันทดสอบ โดยดูผลใน `.test-output/windows-*/results.json`
+After building the Windows release, run `node scripts/windows-smoke.mjs`. The script writes results to `.test-output/windows-*/results.json`.
 
-รุ่น 1.2.0 ผ่าน Windows smoke test สำหรับ Preview ของกรอบอ้างอิง 28 แบบ การเลือกและนำเข้าโลโก้ การส่งออก JPEG/PNG, Preset และ Cancel พร้อมตรวจ SHA-256 ของต้นฉบับ ผลทดสอบนี้ครอบคลุม Release EXE บน Windows x64 ส่วนการติดตั้งผ่าน NSIS การลากไฟล์ผ่าน Windows OLE และการรันบน macOS/Linux ยังไม่มีผลยืนยัน [วิธีทดสอบซ้ำและผลวัดจริง](docs/testing.md)
+The v1.2.0 Windows x64 release executable passed smoke tests for 28 reference layouts, logo selection and import, JPEG and PNG exports, preset persistence, export cancellation, and source-file SHA-256 checks. NSIS installation, native Windows OLE drag-and-drop, and macOS and Linux execution remain unverified. [Test instructions and measurements](docs/testing.md)
 
-## แก้ปัญหาเบื้องต้น
+## Troubleshooting
 
-| อาการ | วิธีตรวจ |
+| Symptom | What to check |
 | --- | --- |
-| เปิด EXE บน Windows แล้วหน้าต่างไม่ขึ้น | ตรวจว่าเครื่องมี Edge WebView2 Runtime และใช้ตัวโปรแกรมตรงกับสถาปัตยกรรม x64 |
-| ข้อมูลกล้องหรือวันเวลาว่าง | ตรวจ EXIF ของไฟล์หรือกรอกค่าใน **Photo text** สำหรับภาพนั้น |
-| เลือก **Auto from EXIF** แล้วโลโก้ไม่ขึ้น | ตรวจว่าเทมเพลตมีตัวเลือก **Camera logo** และข้อมูล Camera brand มีค่า จากนั้นลองเลือกแบรนด์เอง |
-| Export แล้วแจ้งว่าภาพใหญ่เกินกำหนด | เลือก **Longest edge** ให้เล็กลงเพื่อเผื่อพื้นที่กรอบหรือคอลลาจ |
-| เปิด Preset แล้วแจ้งว่าอ่าน JSON ไม่ได้ | สำรอง `presets.json` และตรวจความสมบูรณ์ของไฟล์ก่อนแก้ไข แอปเก็บไฟล์เดิมไว้เมื่ออ่านไม่ได้ |
+| The Windows EXE opens without a window | Check that WebView2 Runtime is installed and that the computer supports Windows x64 binaries. |
+| Camera settings or capture time are blank | Check the source EXIF or enter values for that photo in **Photo text**. |
+| **Auto from EXIF** shows no logo | Check that the template has a logo position and the photo has a recognized camera make. You can also select a brand manually. |
+| Export reports that the output is too large | Choose a smaller **Longest edge** so the frame or collage fits within the output limit. |
+| The preset file cannot be read | Back up `presets.json` before inspecting it. The app preserves the original file when it cannot read it. |
 
-## เอกสารประกอบและเครดิต
+## Documentation and credits
 
-[ข้อกำหนดและข้อจำกัด](docs/requirements.md) · [แนวทางออกแบบ UI](DESIGN.md) · [ประวัติการเปลี่ยนแปลง](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+[Requirements and limits](docs/requirements.md) · [UI design](DESIGN.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
-ฟอนต์กรอบใช้ Noto Sans Thai และ Noto Serif Thai ภายใต้ SIL Open Font License [Noto Sans Thai](https://github.com/google/fonts/tree/main/ofl/notosansthai) · [Noto Serif Thai](https://github.com/google/fonts/tree/main/ofl/notoserifthai)
+The frame typefaces are distributed under the SIL Open Font License. [Noto Sans Thai](https://github.com/google/fonts/tree/main/ofl/notosansthai) · [Noto Serif Thai](https://github.com/google/fonts/tree/main/ofl/notoserifthai)
