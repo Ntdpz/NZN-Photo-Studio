@@ -1,4 +1,4 @@
-import { exifFields, exifKeys, templates } from "./model";
+import { exifFields, exifKeys, templateCategories, templates } from "./model";
 
 const marks = {
   logo: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7 15l4-4 3 3 2-2 2 2M9 18h6"/><circle cx="15" cy="8" r="1"/>',
@@ -63,14 +63,18 @@ document.body.innerHTML = `
     <div class="settings-scroll">
       <section class="settings-group" aria-labelledby="template-title">
         <h3 id="template-title">Template</h3>
-        <div class="templates" aria-label="Frame template">
-          ${Object.entries(templates).map(([key, value]) => `<button class="template" data-template="${key}" aria-pressed="${key === "white"}"><span class="template-sample ${key}"><i></i><b></b></span><span>${value.label}</span></button>`).join("")}
+        <div class="template-categories segment" aria-label="Template category">
+          ${templateCategories.map(category => `<button type="button" data-category="${category}" aria-pressed="${category === "Frames"}">${category}</button>`).join("")}
         </div>
+        <div class="templates" aria-label="Frame template">
+          ${Object.entries(templates).map(([key, value]) => `<button class="template" data-template="${key}" aria-pressed="${key === "white"}" ${value.category === "Frames" ? "" : "hidden"}><span class="template-sample ${key} ${value.layout ?? ""}" aria-hidden="true"><i></i><b></b><em></em></span><span>${value.label}</span></button>`).join("")}
+        </div>
+        <p id="layout-hint" class="layout-hint" hidden></p>
       </section>
       <section class="settings-group" aria-labelledby="appearance-title">
         <h3 id="appearance-title">Appearance</h3>
         <label class="range-label" for="border">Frame width <output id="border-value" for="border"></output></label>
-        <input id="border" type="range" min="1" max="20" value="4">
+        <input id="border" type="range" min="0" max="20" value="4">
         <div class="field-pair">
           <label class="swatch">Background <input id="background" type="color" value="#ffffff"></label>
           <label class="swatch">Text color <input id="foreground" type="color" value="#1f231f"></label>
@@ -85,6 +89,13 @@ document.body.innerHTML = `
       </section>
       <details class="settings-group" open id="photo-text">
         <summary>Photo text ${icon("chevron")}</summary>
+        <div id="layout-text" hidden>
+          <label>Title<input id="title" type="text" maxlength="160" placeholder="Title or wordmark"></label>
+          <div class="field-pair">
+            <label>Photographer<input id="credit" type="text" maxlength="160" placeholder="Name"></label>
+            <label>Location<input id="location" type="text" maxlength="160" placeholder="Place"></label>
+          </div>
+        </div>
         <label>Caption<input id="caption" type="text" maxlength="160" placeholder="Add a batch caption"></label>
         <div class="exif-head"><span>EXIF fields</span><button id="reset-exif" class="text-button" disabled>Reset text</button></div>
         ${exifKeys.map(key => `<div class="exif-row"><label class="exif-toggle"><input id="show-${key}" type="checkbox" checked> ${exifFields[key]}</label><input id="exif-${key}" type="text" maxlength="160" aria-label="Edit ${exifFields[key]}" placeholder="—" disabled></div>`).join("")}

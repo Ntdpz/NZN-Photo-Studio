@@ -1,5 +1,6 @@
 mod export;
 mod frame;
+mod layouts;
 mod model;
 mod photos;
 mod presets;
@@ -75,25 +76,50 @@ async fn render_preview(
     id: u32,
     frame: Frame,
     text: Option<ExifText>,
+    companions: Option<Vec<u32>>,
     studio: State<'_, Shared>,
 ) -> CommandResult<Response> {
     let studio = Arc::clone(&studio.0);
     worker(move || {
-        let photo = lock(&studio.photos)?
-            .get(id as usize)
-            .cloned()
-            .ok_or("Photo is unavailable.")?;
+        let members = {
+            let gallery = lock(&studio.photos)?;
+            std::iter::once(id)
+                .chain(companions.unwrap_or_default())
+                .take(frame.template.group_size())
+                .map(|id| {
+                    gallery
+                        .get(id as usize)
+                        .cloned()
+                        .ok_or("Photo is unavailable.")
+                })
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        let photo = &members[0];
+        let text = text.as_ref().unwrap_or(&photo.exif);
         let mut cache = lock(&studio.pixels)?;
         if cache.as_ref().map(|(id, _)| *id) != Some(id) {
             *cache = Some((id, photos::preview_pixels(&photo.path)?));
         }
         let (_, pixels) = cache.as_ref().ok_or("Preview is unavailable.")?;
-        let canvas = frame::render(
-            pixels.clone(),
-            &frame,
-            text.as_ref().unwrap_or(&photo.exif),
-            Some(1280),
-        )?;
+        let canvas = if frame.template.group_size() == 1 {
+            frame::render(pixels.clone(), &frame, text, Some(1280))?
+        } else {
+            let longest = photo.dimensions.0.max(photo.dimensions.1).min(1280);
+            layouts::collage(
+                photo.dimensions,
+                members.len(),
+                &frame,
+                text,
+                Some(longest),
+                |index| {
+                    if index == 0 {
+                        return Ok(image::DynamicImage::ImageRgba8(pixels.clone()));
+                    }
+                    photos::preview_pixels(&members[index].path)
+                        .map(image::DynamicImage::ImageRgba8)
+                },
+            )?
+        };
         let mut bytes = Vec::new();
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 88)
             .encode_image(&canvas)
@@ -146,21 +172,31 @@ async fn export_batch(
             return Err("Select an output folder.".into());
         }
         let mut completed = 0;
-        let total = items.len();
+        let group_size = frame.template.group_size();
+        let total = items.len().div_ceil(group_size);
         let mut report = Report::default();
         let _ = progress.send(Progress {
             completed,
             total,
             filename: String::new(),
         });
-        for item in items {
+        for group in items.chunks(group_size) {
             if cancel.load(Ordering::Acquire) {
                 break;
             }
-            let photo = lock(&studio.photos)?
-                .get(item.id as usize)
-                .cloned()
-                .ok_or("Photo is unavailable.")?;
+            let photos = {
+                let gallery = lock(&studio.photos)?;
+                group
+                    .iter()
+                    .map(|item| {
+                        gallery
+                            .get(item.id as usize)
+                            .cloned()
+                            .ok_or("Photo is unavailable.")
+                    })
+                    .collect::<Result<Vec<_>, _>>()?
+            };
+            let photo = &photos[0];
             let _ = progress.send(Progress {
                 completed,
                 total,
@@ -169,8 +205,8 @@ async fn export_batch(
             let result = {
                 let _pixels = lock(&studio.pixels)?;
                 export::write_photo(
-                    &photo,
-                    item.text.as_ref().unwrap_or(&photo.exif),
+                    &photos,
+                    group[0].text.as_ref().unwrap_or(&photo.exif),
                     &frame,
                     output,
                     &directory,
@@ -189,7 +225,7 @@ async fn export_batch(
             let _ = progress.send(Progress {
                 completed,
                 total,
-                filename: photo.name,
+                filename: photo.name.clone(),
             });
         }
         report.cancelled = completed < total && cancel.load(Ordering::Acquire);

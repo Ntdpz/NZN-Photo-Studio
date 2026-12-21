@@ -52,3 +52,9 @@ Startup วัดตั้งแต่ Node spawn EXE จน DOM พร้อม
 ## ขอบเขตการยืนยัน
 
 ทดสอบ Release binary บน Windows x64 และสร้าง NSIS installer ได้ การลากผ่าน Windows OLE ยังยืนยันไม่ได้ เนื่องจากหน้าต่างแหล่งลากในการทดสอบถูกหน้าต่างอื่นบัง macOS และ Linux มีคำสั่ง build สำหรับเครื่องของแต่ละระบบ การรันบนสองระบบและขั้นตอนติดตั้งด้วยตัว installer ยังไม่มีผลทดสอบในรอบนี้ การตรวจ network ครอบคลุม request จาก WebView ของแอป ส่วนการสื่อสารพื้นหลังของ WebView2 runtime อยู่นอกขอบเขตการวัด
+
+## ผลทดสอบ 1.1.0
+
+รัน `node scripts/windows-smoke.mjs src-tauri/target/v1.1/release/nzn-photo-studio.exe` บน Windows x64 ผ่าน เปิด Preview ของเทมเพลตใหม่ครบ 21 แบบ ตรวจการอ่านชื่อผู้ผลิตและวันเวลาถ่ายจาก EXIF และส่งออก Signature Strip เป็น JPEG 4,000 × 6,400 px จากภาพ 4,000 × 6,000 px ตรวจว่า Triptych รวมสองภาพเป็น PNG หนึ่งไฟล์ ด้านยาว 719 px ภายใต้ขีดจำกัด 721 px ชุดทดสอบเดิมยังตรวจ JPEG/PNG, Preset หลังเปิดแอปใหม่, Cancel, SHA-256 ของต้นฉบับ และการป้องกันชื่อไฟล์ชนกันผ่าน
+
+การรันนี้ส่งออก PNG ขนาดเต็ม 8 รูปใน 2.561 วินาที ใช้ 2.58 CPU-seconds และ peak working set ของตัวแอปอยู่ที่ 251 MiB สำหรับ process tree รวม WebView2 วัดได้ 854 MiB หลังเปิด Preview 21 แบบในเซสชันเดียวกัน

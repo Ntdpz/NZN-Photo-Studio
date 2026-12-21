@@ -25,7 +25,7 @@ pub enum Position {
     Bottom,
 }
 
-#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[derive(Clone, Copy, Default, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Template {
     #[default]
@@ -33,6 +33,37 @@ pub enum Template {
     Black,
     Polaroid,
     Custom,
+    Signature,
+    SplitStrip,
+    StudioPrint,
+    DateCard,
+    SpecCards,
+    ParamHeader,
+    FieldNotes,
+    SoftPrint,
+    Ambient,
+    GalleryMat,
+    WarmPaper,
+    Film,
+    PhotoCredit,
+    Watermark,
+    Overlay,
+    Editorial,
+    VerticalTitle,
+    CornerTitle,
+    Triptych,
+    MonoPair,
+    Diptych,
+}
+
+impl Template {
+    pub fn group_size(self) -> usize {
+        match self {
+            Self::Triptych => 3,
+            Self::MonoPair | Self::Diptych => 2,
+            _ => 1,
+        }
+    }
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]
@@ -44,6 +75,8 @@ pub struct ExifText {
     pub aperture: String,
     pub shutter: String,
     pub iso: String,
+    pub make: String,
+    pub date: String,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -55,6 +88,8 @@ pub struct Visibility {
     pub aperture: bool,
     pub shutter: bool,
     pub iso: bool,
+    pub make: bool,
+    pub date: bool,
 }
 
 impl Default for Visibility {
@@ -66,6 +101,8 @@ impl Default for Visibility {
             aperture: true,
             shutter: true,
             iso: true,
+            make: true,
+            date: true,
         }
     }
 }
@@ -83,6 +120,9 @@ pub struct Frame {
     pub align: Alignment,
     pub visible: Visibility,
     pub caption: String,
+    pub title: String,
+    pub credit: String,
+    pub location: String,
 }
 
 impl Default for Frame {
@@ -98,17 +138,23 @@ impl Default for Frame {
             align: Alignment::Center,
             visible: Visibility::default(),
             caption: String::new(),
+            title: String::new(),
+            credit: String::new(),
+            location: String::new(),
         }
     }
 }
 
 impl Frame {
     pub fn validate(&self) -> Result<(), String> {
-        if !(1..=20).contains(&self.border) || !(1..=8).contains(&self.size) {
+        if self.border > 20 || !(1..=8).contains(&self.size) {
             return Err("Frame width or text size is out of range.".into());
         }
-        if self.caption.chars().count() > 160 {
-            return Err("Caption must be at most 160 characters.".into());
+        if [&self.caption, &self.title, &self.credit, &self.location]
+            .into_iter()
+            .any(|text| text.chars().count() > 160)
+        {
+            return Err("Frame text must be at most 160 characters per field.".into());
         }
         Ok(())
     }

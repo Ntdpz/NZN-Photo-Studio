@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Title,
-    [Parameter(Mandatory)][string]$Path
+    [Parameter(Mandatory)][string]$Path,
+    [Parameter(Mandatory)][int]$AppProcessId
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,11 +37,15 @@ public static class DialogWindow {
     }
 }
 '@
-$condition = [System.Windows.Automation.PropertyCondition]::new(
-    [System.Windows.Automation.AutomationElement]::NameProperty, $Title)
+$processCondition = [System.Windows.Automation.PropertyCondition]::new(
+    [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $AppProcessId)
+$condition = [System.Windows.Automation.AndCondition]::new($processCondition,
+    [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::NameProperty, $Title))
 $rootElement = [System.Windows.Automation.AutomationElement]::RootElement
-$appCondition = [System.Windows.Automation.PropertyCondition]::new(
-    [System.Windows.Automation.AutomationElement]::NameProperty, 'NZN Photo Studio V1')
+$appCondition = [System.Windows.Automation.AndCondition]::new($processCondition,
+    [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'NZN Photo Studio V1'))
 $window = $null
 for ($i = 0; $i -lt 60 -and !$window; $i++) {
     $window = $rootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)

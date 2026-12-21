@@ -13,6 +13,12 @@ pub fn render(
     max_edge: Option<u32>,
 ) -> Result<RgbImage, String> {
     frame.validate()?;
+    if !matches!(
+        frame.template,
+        Template::White | Template::Black | Template::Polaroid | Template::Custom
+    ) {
+        return crate::layouts::render(photo, frame, exif, max_edge);
+    }
     let (width, height) = photo.dimensions();
     let short = width.min(height) as f32;
     let border = short * f32::from(frame.border) / 100.0;
@@ -61,67 +67,26 @@ pub fn render(
         ),
     };
     let mut canvas = RgbImage::from_pixel(output_width, output_height, Rgb(frame.background));
-    for (x, y, pixel) in photo.enumerate_pixels() {
-        let target = &mut canvas.get_pixel_mut(margin_x + x, photo_y + y).0;
-        let alpha = u16::from(pixel[3]);
-        for (channel, source) in target.iter_mut().zip(pixel.0) {
-            *channel = ((u16::from(source) * alpha + u16::from(*channel) * (255 - alpha) + 127)
-                / 255) as u8;
-        }
-    }
+    paste(&mut canvas, &photo, margin_x, photo_y, 0);
     drop(photo);
 
     if !lines.is_empty() {
-        let bytes: &[u8] = match frame.font {
-            Typeface::Sans => include_bytes!("../assets/Sans.ttf"),
-            Typeface::Serif => include_bytes!("../assets/Serif.ttf"),
-        };
-        let face = Face::from_slice(bytes, 0).ok_or("Unable to open the frame font.")?;
-        let font = FontRef::try_from_slice(bytes).map_err(|error| error.to_string())?;
+        let text = Text::new(frame.font, frame.foreground)?;
         let rows = line_height * scale;
         let top = text_y as f32 + (text_height as f32 - rows * lines.len() as f32) / 2.0;
         for (index, line) in lines.iter().enumerate() {
-            let (glyphs, advance) = shape(&face, line);
-            let available = width_scaled as f32;
-            let nominal = font_size * scale;
-            let units_per_pixel = font.height_unscaled();
-            let glyph_scale = nominal.min(available * units_per_pixel / advance.max(1.0));
-            let unit = glyph_scale / units_per_pixel;
-            let actual_width = advance * unit;
-            let x = margin_x as f32
-                + match frame.align {
-                    Alignment::Left => 0.0,
-                    Alignment::Center => (available - actual_width) / 2.0,
-                    Alignment::Right => available - actual_width,
-                };
-            let metrics = font.as_scaled(PxScale::from(glyph_scale));
-            let baseline =
-                top + rows * index as f32 + (rows - metrics.height()) / 2.0 + metrics.ascent();
-            for (id, gx, gy) in glyphs {
-                let glyph = GlyphId(id).with_scale_and_position(
-                    glyph_scale,
-                    point(x + gx * unit, baseline - gy * unit),
-                );
-                let Some(outlined) = font.outline_glyph(glyph) else {
-                    continue;
-                };
-                let bounds = outlined.px_bounds();
-                outlined.draw(|px, py, coverage| {
-                    let xx = bounds.min.x as i32 + px as i32;
-                    let yy = bounds.min.y as i32 + py as i32;
-                    if xx < 0 || yy < text_y as i32 || yy >= (text_y + text_height) as i32 {
-                        return;
-                    }
-                    if let Some(pixel) = canvas.get_pixel_mut_checked(xx as u32, yy as u32) {
-                        let coverage = coverage.clamp(0.0, 1.0);
-                        for (channel, ink) in pixel.0.iter_mut().zip(frame.foreground) {
-                            *channel = (f32::from(*channel)
-                                + coverage * (f32::from(ink) - f32::from(*channel)))
-                            .round() as u8;
-                        }
-                    }
-                });
-            }
+            text.draw(
+                &mut canvas,
+                line,
+                [
+                    margin_x as f32,
+                    top + rows * index as f32,
+                    width_scaled as f32,
+                    rows,
+                ],
+                font_size * scale,
+                frame.align,
+            );
         }
     }
     Ok(canvas)
@@ -152,11 +117,106 @@ fn text_lines(frame: &Frame, exif: &ExifText) -> Vec<String> {
     .collect()
 }
 
-fn clean_line(text: &str) -> String {
+pub fn clean_line(text: &str) -> String {
     text.chars()
         .take(160)
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect()
+}
+
+pub fn paste(canvas: &mut RgbImage, photo: &RgbaImage, left: u32, top: u32, radius: u32) {
+    let radius = radius.min(photo.width().min(photo.height()) / 2);
+    for (x, y, pixel) in photo.enumerate_pixels() {
+        let alpha = u16::from(pixel[3]);
+        if alpha == 0 {
+            continue;
+        }
+        if radius > 0 {
+            let dx = radius.saturating_sub(x.min(photo.width() - 1 - x));
+            let dy = radius.saturating_sub(y.min(photo.height() - 1 - y));
+            if dx * dx + dy * dy > radius * radius {
+                continue;
+            }
+        }
+        let target = &mut canvas.get_pixel_mut(left + x, top + y).0;
+        if alpha == 255 {
+            *target = [pixel[0], pixel[1], pixel[2]];
+        } else {
+            for (channel, source) in target.iter_mut().zip(pixel.0) {
+                *channel = ((u16::from(source) * alpha + u16::from(*channel) * (255 - alpha) + 127)
+                    / 255) as u8;
+            }
+        }
+    }
+}
+
+pub struct Text {
+    face: Face<'static>,
+    font: FontRef<'static>,
+    color: [u8; 3],
+}
+
+impl Text {
+    pub fn new(typeface: Typeface, color: [u8; 3]) -> Result<Self, String> {
+        let bytes: &[u8] = match typeface {
+            Typeface::Sans => include_bytes!("../assets/Sans.ttf"),
+            Typeface::Serif => include_bytes!("../assets/Serif.ttf"),
+        };
+        Ok(Self {
+            face: Face::from_slice(bytes, 0).ok_or("Unable to open the frame font.")?,
+            font: FontRef::try_from_slice(bytes).map_err(|error| error.to_string())?,
+            color,
+        })
+    }
+
+    pub fn draw(
+        &self,
+        canvas: &mut RgbImage,
+        line: &str,
+        [left, top, width, height]: [f32; 4],
+        size: f32,
+        align: Alignment,
+    ) {
+        if line.trim().is_empty() || width < 1.0 || height < 1.0 {
+            return;
+        }
+        let (glyphs, advance) = shape(&self.face, line);
+        let font_height = self.font.height_unscaled();
+        let scale = size.min(height).min(width * font_height / advance.max(1.0));
+        let unit = scale / font_height;
+        let spare = width - advance * unit;
+        let x = left
+            + match align {
+                Alignment::Left => 0.0,
+                Alignment::Center => spare / 2.0,
+                Alignment::Right => spare,
+            };
+        let metrics = self.font.as_scaled(PxScale::from(scale));
+        let baseline = top + (height - metrics.height()) / 2.0 + metrics.ascent();
+        for (id, gx, gy) in glyphs {
+            let glyph = GlyphId(id)
+                .with_scale_and_position(scale, point(x + gx * unit, baseline - gy * unit));
+            let Some(outlined) = self.font.outline_glyph(glyph) else {
+                continue;
+            };
+            let bounds = outlined.px_bounds();
+            outlined.draw(|px, py, coverage| {
+                let xx = bounds.min.x as i32 + px as i32;
+                let yy = bounds.min.y as i32 + py as i32;
+                if xx < 0 || yy < 0 || yy < top.floor() as i32 || yy >= (top + height).ceil() as i32
+                {
+                    return;
+                }
+                if let Some(pixel) = canvas.get_pixel_mut_checked(xx as u32, yy as u32) {
+                    for (channel, ink) in pixel.0.iter_mut().zip(self.color) {
+                        *channel = (f32::from(*channel)
+                            + coverage.clamp(0.0, 1.0) * (f32::from(ink) - f32::from(*channel)))
+                        .round() as u8;
+                    }
+                }
+            });
+        }
+    }
 }
 
 fn shape(face: &Face<'_>, line: &str) -> (Vec<(u16, f32, f32)>, f32) {

@@ -9,6 +9,7 @@ NZN Photo Studio เป็น Modular Monolith มีตัวโปรแกร
 | `src-tauri/src/lib.rs` | Tauri commands, registry, channel Progress, worker และการประสานงาน |
 | `photos.rs` | ตรวจชนิดและขนาด Decode, EXIF orientation, thumbnail และ metadata |
 | `frame.rs`, `model.rs` | ตรวจค่ากรอบ จัดวาง วาดข้อความ และ composite |
+| `layouts.rs` | วางแถบ EXIF แถบข้าง ตัวอักษรบนภาพ และช่องคอลลาจ โดยใช้ตัววาดข้อความร่วมกับกรอบเดิม |
 | `export.rs` | เขียน JPEG/PNG แบบทีละภาพ ตั้งชื่อ ควบคุม Cancel และ publish |
 | `presets.rs` | อ่านและเขียน JSON schema version 1 |
 
@@ -21,6 +22,8 @@ Preview ใช้ RGBA cache ของภาพล่าสุดไม่เก
 Rust ทำงานหนักบน blocking pool และแชร์ mutex สำหรับงานพิกเซล ทำให้ Import, Preview และ Export มีงาน decode/render ครั้งละหนึ่งภาพ Gallery เก็บภาพย่อกับ metadata ส่วน Export อนุญาตหนึ่ง batch ต่อเซสชันและส่งความคืบหน้าผ่าน Tauri Channel ที่ส่งข้อมูลกลับ WebView โดยไม่บล็อก UI
 
 Export รับ snapshot ของ Frame, ข้อความเฉพาะภาพ และตัวเลือกไฟล์ เมื่อเขียนเสร็จจึง publish ไฟล์ชั่วคราวในโฟลเดอร์เดียวกันด้วย `persist_noclobber` ข้อผิดพลาดเฉพาะไฟล์ถูกแสดงในผลลัพธ์และ batch ทำงานต่อ Cancel ใช้ atomic flag และตรวจระหว่าง Decode, Render, Encode และ publish จึงอาจรอให้ขั้นตอนปัจจุบันเสร็จ และเก็บไฟล์ที่ publish ไปแล้ว
+
+คอลลาจจัดกลุ่มจากลำดับ Gallery และสร้าง canvas ที่ความละเอียดเป้าหมายก่อนถอดรหัสต้นฉบับทีละรูป ตัวเรนเดอร์ครอปตามอัตราส่วนช่องและลดขนาดก่อนวางภาพลงใน canvas ส่วน Progress ใช้จำนวนไฟล์คอลลาจเป็นหน่วย
 
 Preset มี schema version แยกจากเวอร์ชันแอป เก็บค่ากรอบและข้อความร่วม เขียนผ่านไฟล์ชั่วคราวในโฟลเดอร์เดียวกันและ serialize การเขียนในเซสชันเดียว ไฟล์ JSON ที่อ่านไม่ได้จะแสดงข้อผิดพลาดโดยเก็บไฟล์เดิมไว้
 

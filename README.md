@@ -10,11 +10,20 @@
 4. ใน **Presets** ให้ตั้งชื่อและกด **Save preset** เลือกชื่อแล้วกด **Apply** เพื่อใช้ซ้ำ การบันทึกชื่อเดิมจะอัปเดตค่ากรอบของชื่อนั้น
 5. กด **Export** เลือก JPEG หรือ PNG เลือกความละเอียด แล้วเลือกโฟลเดอร์ปลายทาง ค่า JPEG quality อยู่ในช่วง 1–100 กด **Cancel export** เมื่อต้องการหยุด ไฟล์ที่ส่งออกเสร็จแล้วจะอยู่ในโฟลเดอร์เดิม
 
+## เทมเพลตจากภาพอ้างอิง
+
+- เลือก **EXIF → Signature Strip** เพื่อทำภาพเต็มขอบพร้อมแถบข้อมูลข้างล่าง ชื่อผู้ผลิตอยู่ซ้าย รุ่นกล้องกับค่าถ่ายอยู่กลาง ทางยาวโฟกัสใช้ตัวใหญ่ เครดิตและวันเวลาอยู่ขวา ค่าเริ่มต้นของชื่อผู้ผลิตและวันเวลามาจาก EXIF ของแต่ละภาพและแก้ได้ใน Photo text
+- หมวด **EXIF** ยังมี Split Strip, Studio Print, Date Card, Exposure Cards, Camera Header, Field Notes, Ambient Print, EXIF Overlay และ Photo Credit
+- หมวด **Frames** เพิ่ม Gallery Mat, Soft Print, Warm Paper และ Film Negative ส่วน **Covers** มี Watermark, Editorial, Vertical Title และ Corner Title ให้กรอก **Title**, **Photographer**, **Location** และ **Caption** ตามต้องการ
+- หมวด **Collage** มี Triptych, Color & Mono และ Diptych ติ๊กภาพใน Gallery เพื่อรวมตามลำดับแถว Triptych ใช้ได้สูงสุด 3 รูปต่อไฟล์ ส่วนคู่ใช้ 2 รูปต่อไฟล์ หากชุดคู่เหลือรูปเดียว จะใช้รูปนั้นทั้งสองช่อง ข้อมูล EXIF ของชุดมาจากรูปแรก
+
 แอปจะตั้งชื่อไฟล์ผลลัพธ์เป็น `ชื่อเดิม-framed.jpg` หรือ `ชื่อเดิม-framed.png` และเพิ่มเลขเมื่อชื่อซ้ำ **Full resolution** เก็บขนาดพิกเซลของภาพต้นฉบับหลังปรับ EXIF orientation แล้วเพิ่มพื้นที่กรอบ ตัวเลือก longest edge จำกัดขนาดของทั้งภาพรวมกรอบโดยคงอัตราส่วนและจำกัดการขยายไว้ที่ขนาดเต็มของต้นฉบับ
 
 ## ติดตั้งและรันบน Windows
 
 ใช้ตัวติดตั้ง x64 ใน `src-tauri/target/release/bundle/nsis/` หรือเปิด `src-tauri/target/release/nzn-photo-studio.exe` จากผลการ build เครื่องต้องมี Microsoft Edge WebView2 Runtime ติดตั้งอยู่แล้ว ตัวติดตั้งแอปไม่ดาวน์โหลด Runtime ระหว่างติดตั้ง [ข้อกำหนดของ Tauri สำหรับ Windows](https://v2.tauri.app/start/prerequisites/#windows)
+
+ไฟล์ Windows รุ่น 1.1.0 ที่สร้างใน workspace นี้อยู่ใน `src-tauri/target/v1.1/release/` และตัวติดตั้งอยู่ในโฟลเดอร์ `bundle/nsis/` ภายใต้ตำแหน่งเดียวกัน
 
 ## พัฒนาและ build
 

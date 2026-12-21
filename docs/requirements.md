@@ -5,7 +5,7 @@
 | Import | JPEG และ PNG ผ่านตัวเลือกไฟล์หรือ Drag & Drop หลายไฟล์ รูปเสียหรือประเภทอื่นจะถูกข้ามพร้อมข้อความ |
 | Gallery | Preview หนึ่งรูปและเลือกหลายรูปสำหรับ Export โดยแยกสองสถานะออกจากกัน |
 | EXIF | Camera Model, Lens Model, Focal Length, Aperture, Shutter Speed, ISO และ orientation ค่าที่ขาดเริ่มเป็นช่องว่าง |
-| Frame | Minimal White, Minimal Black, Polaroid, Custom Frame ปรับความกว้าง สีพื้น สีข้อความ ฟอนต์ ขนาด ตำแหน่ง และ alignment |
+| Frame | เทมเพลต 25 แบบในหมวด Frames, EXIF, Covers และ Collage ปรับความกว้าง สีพื้น สีข้อความ ฟอนต์ ขนาด และตำแหน่งตามเลย์เอาต์ |
 | Photo text | สลับ EXIF ทีละช่อง แก้ EXIF เฉพาะรูปและตั้ง Caption ร่วม |
 | Preset | บันทึก เรียกใช้ อัปเดต และลบค่ากรอบใน Local JSON |
 | Export | JPEG พร้อม quality 1–100, PNG แบบ lossless สำหรับ canvas RGB 8 บิต, Full resolution หรือ longest edge |

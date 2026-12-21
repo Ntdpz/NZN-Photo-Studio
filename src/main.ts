@@ -2,7 +2,7 @@ import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { byId, icon } from "./layout";
-import { defaultFrame, exifKeys, templates, type Frame, type Photo, type Preset, type Progress, type Report, type RGB, type Template } from "./model";
+import { defaultFrame, exifKeys, templates, type Frame, type Photo, type Preset, type Progress, type Report, type RGB, type Template, type TemplateCategory } from "./model";
 import "./tokens.css";
 import "./studio.css";
 
@@ -11,6 +11,7 @@ const selected = new Set<number>();
 const queued = new Set<string>();
 let focused: number | undefined;
 let frame = defaultFrame();
+let category: TemplateCategory = "Frames";
 let importing = false;
 let choosingImport = false;
 let importingCount = 0;
@@ -46,6 +47,23 @@ function currentPhoto() {
   return focused === undefined ? undefined : photos.get(focused);
 }
 
+function selectedIds() {
+  return [...photos.keys()].filter(id => selected.has(id));
+}
+
+function groupSize() {
+  return templates[frame.template].group ?? 1;
+}
+
+function previewGroup(photo: Photo) {
+  const size = groupSize();
+  const selection = selectedIds();
+  if (size === 1 || selection.length === 0) return [photo.id];
+  const index = selection.indexOf(photo.id);
+  const start = Math.floor(Math.max(0, index) / size) * size;
+  return selection.slice(start, start + size);
+}
+
 function setCount() {
   byId("photo-count").textContent = String(photos.size);
   byId("selection-count").textContent = `${selected.size} selected`;
@@ -54,7 +72,8 @@ function setCount() {
   button("select-all").disabled = photos.size === 0;
   button("export").disabled = selected.size === 0 || exporting;
   byId("export-count").hidden = selected.size === 0;
-  byId("export-count").textContent = String(selected.size);
+  byId("export-count").textContent = String(Math.ceil(selected.size / groupSize()));
+  if (groupSize() > 1) schedulePreview();
 }
 
 function addRow(photo: Photo) {
@@ -172,7 +191,14 @@ let previewTimer: number | undefined;
 let rendering = false;
 
 function schedulePreview() {
-  if (!currentPhoto()) return;
+  const photo = currentPhoto();
+  if (!photo) return;
+  const ids = previewGroup(photo);
+  const first = photos.get(ids[0])!;
+  byId("photo-title").textContent = groupSize() > 1 ? `${ids.length} photo${ids.length === 1 ? "" : "s"} · ${first.name}` : photo.name;
+  byId("photo-resolution").textContent = groupSize() > 1
+    ? `Group starts with ${first.name}`
+    : `${photo.width.toLocaleString()} × ${photo.height.toLocaleString()} px`;
   revision++;
   stage.setAttribute("aria-busy", "true");
   clearTimeout(previewTimer);
@@ -185,7 +211,8 @@ async function paintPreview() {
   const version = revision;
   rendering = true;
   try {
-    const bytes = await invoke<ArrayBuffer>("render_preview", { id: photo.id, frame, text: photo.edited ?? null });
+    const [id, ...companions] = previewGroup(photo);
+    const bytes = await invoke<ArrayBuffer>("render_preview", { id, companions, frame, text: photos.get(id)?.edited ?? null });
     if (version !== revision) return;
     const next = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -225,13 +252,21 @@ function syncExif() {
 }
 
 function syncFrame() {
+  const template = templates[frame.template];
   for (const key of ["border", "size"] as const) {
     input(key).value = String(frame[key]);
     byId(`${key}-value`).textContent = `${frame[key]}%`;
   }
   for (const key of ["background", "foreground"] as const) input(key).value = toHex(frame[key]);
   for (const key of ["font", "position"] as const) select(key).value = frame[key];
-  input("caption").value = frame.caption;
+  for (const key of ["caption", "title", "credit", "location"] as const) input(key).value = frame[key];
+  byId("layout-text").hidden = !template.layout || ["polaroid"].includes(frame.template);
+  const sidePanel = ["fieldNotes", "editorial"].includes(frame.template);
+  select("position").options[0].textContent = sidePanel ? "Right" : "Bottom";
+  select("position").options[1].textContent = sidePanel ? "Left" : "Top";
+  const hint = byId("layout-hint");
+  hint.hidden = !template.group;
+  hint.textContent = template.group ? `Select photos in the Gallery. Every ${template.group} photos are exported as one collage, in Gallery order.` : "";
   for (const key of exifKeys) input(`show-${key}`).checked = frame.visible[key];
   for (const element of document.querySelectorAll<HTMLButtonElement>("[data-align]")) {
     element.setAttribute("aria-pressed", String(frame.align === element.dataset.align));
@@ -239,8 +274,20 @@ function syncFrame() {
   for (const element of document.querySelectorAll<HTMLButtonElement>("[data-template]")) {
     element.setAttribute("aria-pressed", String(frame.template === element.dataset.template));
   }
-  byId("preview-template").textContent = templates[frame.template].label;
+  showCategory(template.category);
+  byId("preview-template").textContent = template.label;
+  setCount();
   schedulePreview();
+}
+
+function showCategory(next: TemplateCategory) {
+  category = next;
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-category]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.category === category));
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-template]")) {
+    button.hidden = templates[button.dataset.template as Template].category !== category;
+  }
 }
 
 function listPresets(items: Preset[], chosen = "") {
@@ -288,7 +335,8 @@ function updateExport({ completed, total, filename }: Progress) {
 async function exportPhotos(event: SubmitEvent) {
   event.preventDefault();
   if (exporting || selected.size === 0) return;
-  const items = [...selected].map(id => ({ id, text: photos.get(id)?.edited ?? null }));
+  const items = selectedIds().map(id => ({ id, text: photos.get(id)?.edited ?? null }));
+  const total = Math.ceil(items.length / groupSize());
   const edge = select("resolution").value;
   const output = {
     format: select("format").value, quality: input("quality").valueAsNumber,
@@ -308,7 +356,7 @@ async function exportPhotos(event: SubmitEvent) {
     byId("progress-count").hidden = false;
     byId("local-label").hidden = true;
     button("cancel").hidden = false;
-    updateExport({ completed: 0, total: items.length, filename: "" });
+    updateExport({ completed: 0, total, filename: "" });
     button("cancel").disabled = true;
     const channel = new Channel<Progress>(updateExport);
     const report = await invoke<Report>("export_batch", { items, frame: snapshot, output, directory, progress: channel });
@@ -363,10 +411,14 @@ button("select-all").addEventListener("click", () => {
 for (const element of document.querySelectorAll<HTMLButtonElement>("[data-template]")) {
   element.addEventListener("click", () => {
     const template = element.dataset.template as Template;
-    const { border, background, foreground } = templates[template];
-    frame = { ...frame, template, border, background, foreground };
+    const { border, background, foreground, size, font, align, position } = templates[template];
+    const defaults = ["white", "black", "polaroid", "custom"].includes(template) ? frame : defaultFrame();
+    frame = { ...frame, template, border, background, foreground, size: size ?? defaults.size, font: font ?? defaults.font, position: position ?? defaults.position, align: align ?? defaults.align };
     syncFrame();
   });
+}
+for (const element of document.querySelectorAll<HTMLButtonElement>("[data-category]")) {
+  element.addEventListener("click", () => showCategory(element.dataset.category as TemplateCategory));
 }
 for (const element of document.querySelectorAll<HTMLButtonElement>("[data-align]")) {
   element.addEventListener("click", () => {
@@ -391,10 +443,12 @@ select("position").addEventListener("change", () => {
   frame.position = select("position").value as Frame["position"];
   schedulePreview();
 });
-input("caption").addEventListener("input", () => {
-  frame.caption = input("caption").value;
-  schedulePreview();
-});
+for (const key of ["caption", "title", "credit", "location"] as const) {
+  input(key).addEventListener("input", () => {
+    frame[key] = input(key).value;
+    schedulePreview();
+  });
+}
 for (const key of exifKeys) {
   input(`show-${key}`).addEventListener("change", event => {
     frame.visible[key] = (event.target as HTMLInputElement).checked;
@@ -432,7 +486,10 @@ button("load-preset").addEventListener("click", () => {
 button("remove-preset").addEventListener("click", () => void managePreset("remove_preset", select("presets").value));
 
 button("export").addEventListener("click", () => {
-  byId("export-summary").textContent = `${selected.size} selected · ${templates[frame.template].label}`;
+  const label = templates[frame.template].label;
+  byId("export-summary").textContent = groupSize() === 1
+    ? `${selected.size} selected · ${label}`
+    : `${selected.size} photos → ${Math.ceil(selected.size / groupSize())} collage files · ${label}`;
   dialog("export-dialog").showModal();
 });
 button("cancel").addEventListener("click", () => {

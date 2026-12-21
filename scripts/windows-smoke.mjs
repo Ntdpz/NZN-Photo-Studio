@@ -12,7 +12,8 @@ const root = await mkdtemp(join(base, "windows-"));
 const source = join(root, "input");
 const target = join(root, "export");
 const stopTarget = join(root, "cancel");
-await Promise.all([mkdir(target), mkdir(stopTarget)]);
+const layoutTarget = join(root, "layouts");
+await Promise.all([mkdir(target), mkdir(stopTarget), mkdir(layoutTarget)]);
 const ps = (file, args) => ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", file, ...args];
 const fixture = spawnSync("powershell.exe", ps("scripts/windows-fixtures.ps1", [source]), { encoding: "utf8" });
 assert.equal(fixture.status, 0, fixture.stderr);
@@ -26,12 +27,13 @@ function withExif(jpeg) {
   };
   const tag = (id, kind, count, data) => ({ id, kind, count, data });
   const textTag = (id, string) => tag(id, 2, ascii(string).length, ascii(string));
-  const first = [textTag(0x110, "NZN Test Camera"), tag(0x112, 3, 1, numeric(2, 6))];
+  const first = [textTag(0x10f, "NZN Camera Co"), textTag(0x110, "NZN Test Camera"), tag(0x112, 3, 1, numeric(2, 6))];
   const nextOffset = 8 + 2 + 12 * (first.length + 1) + 4;
   first.push(tag(0x8769, 4, 1, numeric(4, nextOffset)));
   const exif = [
     tag(0x829a, 5, 1, numeric(4, 1, 250)), tag(0x829d, 5, 1, numeric(4, 28, 10)),
-    tag(0x8827, 3, 1, numeric(2, 400)), tag(0x920a, 5, 1, numeric(4, 50, 1)),
+    tag(0x8827, 3, 1, numeric(2, 400)), textTag(0x9003, "2026:12:18 16:37:42"),
+    tag(0x920a, 5, 1, numeric(4, 50, 1)),
     textTag(0xa434, "NZN 50mm Prime"),
   ];
   const tiff = Buffer.alloc(512);
@@ -183,7 +185,7 @@ function findJpegDimensions(data) {
 
 function nativeDialog(title, path) {
   return new Promise((resolve, reject) => {
-    const automation = spawn("powershell.exe", ps("scripts/windows-dialog.ps1", [title, path]), { stdio: ["ignore", "inherit", "inherit"], windowsHide: true });
+    const automation = spawn("powershell.exe", ps("scripts/windows-dialog.ps1", [title, path, String(app.pid)]), { stdio: ["ignore", "inherit", "inherit"], windowsHide: true });
     automation.on("exit", code => code === 0 ? resolve() : reject(new Error(`Native dialog automation exit ${code}`)));
   });
 }
@@ -236,7 +238,7 @@ try {
     dimensions: document.getElementById("photo-resolution").textContent,
     preview: [document.getElementById("preview-image").naturalWidth, document.getElementById("preview-image").naturalHeight],
   }));
-  assert.deepEqual(data.exif, ["NZN Test Camera", "NZN 50mm Prime", "50 mm", "f/2.8", "1/250 s", "ISO 400"]);
+  assert.deepEqual(data.exif, ["NZN Test Camera", "NZN 50mm Prime", "50 mm", "f/2.8", "1/250 s", "ISO 400", "NZN Camera Co", "2026.12.18 16:37"]);
   assert.match(data.dimensions, /4,000 × 6,000/);
   assert.ok(data.preview[1] > data.preview[0] && Math.max(...data.preview) <= 1280);
   const previous = await evaluate(() => document.getElementById("preview-image").src);
@@ -250,7 +252,7 @@ try {
   await evaluate(click, "reset-exif");
   assert.equal(await evaluate(() => document.getElementById("exif-camera").value), "NZN Test Camera");
   await evaluate(pick, basename(png));
-  assert.deepEqual(await evaluate(() => [...document.querySelectorAll(".exif-row input[type=text]")].map(field => field.value)), Array(6).fill(""));
+  assert.deepEqual(await evaluate(() => [...document.querySelectorAll(".exif-row input[type=text]")].map(field => field.value)), Array(8).fill(""));
   await evaluate(pick, basename(rotated));
 
   stage = "presets, gallery selection and themes";
@@ -311,6 +313,47 @@ try {
   assert.deepEqual([...resized.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
   assert.equal(Math.max(resized.readUInt32BE(16), resized.readUInt32BE(20)), 721);
 
+  stage = "reference templates and collage";
+  await evaluate(set, "title", "City Light / กรุงเทพฯ");
+  await evaluate(set, "credit", "OneLine");
+  await evaluate(set, "location", "Bangkok");
+  const addedTemplates = {
+    Frames: ["galleryMat", "softPrint", "warmPaper", "film"],
+    EXIF: ["signature", "splitStrip", "studioPrint", "dateCard", "specCards", "paramHeader", "fieldNotes", "ambient", "overlay", "photoCredit"],
+    Covers: ["watermark", "editorial", "verticalTitle", "cornerTitle"],
+    Collage: ["triptych", "monoPair", "diptych"],
+  };
+  async function changeTemplate(category, key) {
+    const prior = await evaluate(() => document.getElementById("preview-image").src);
+    await evaluate((category, key) => {
+      document.querySelector(`[data-category="${category}"]`).click();
+      const template = document.querySelector(`[data-template="${key}"]`);
+      if (template.hidden) throw Error(`Template is hidden: ${key}`);
+      template.click();
+    }, category, key);
+    await wait(() => evaluate(previous => {
+      const preview = document.getElementById("preview-image");
+      return preview.src !== previous && preview.complete && preview.naturalWidth > 0 && !preview.hidden;
+    }, prior));
+    assert.equal(await evaluate(() => document.getElementById("preview-error").hidden), true);
+  }
+  for (const [category, keys] of Object.entries(addedTemplates)) {
+    for (const key of keys) await changeTemplate(category, key);
+  }
+  await changeTemplate("EXIF", "signature");
+  const signatureShot = await cdp("Page.captureScreenshot", { format: "png" });
+  await writeFile(join(root, "signature-preview.png"), Buffer.from(signatureShot.data, "base64"));
+  await waitForWritten(await openExport(layoutTarget, "jpeg"), 2);
+  const signatureSize = findJpegDimensions(await readFile(join(layoutTarget, "Rotated photo-framed.jpg")));
+  assert.deepEqual(signatureSize, [4000, 6400]);
+  await changeTemplate("Collage", "triptych");
+  assert.equal(await evaluate(read, "export-count"), "1");
+  await waitForWritten(await openExport(layoutTarget, "png", 721), 1);
+  const collage = await readFile(join(layoutTarget, "Rotated photo-framed.png"));
+  const collageSize = [collage.readUInt32BE(16), collage.readUInt32BE(20)];
+  assert.ok(collageSize[1] > collageSize[0] * 2 && collageSize[1] >= 718 && collageSize[1] <= 721);
+  await evaluate(click, "load-preset");
+
   const nativeDrag = process.env.NZN_NATIVE_DROP === "1";
   stage = nativeDrag ? "native multi-file drag and drop" : "Tauri multi-file drop event";
   if (nativeDrag) await nativeDrop(copies);
@@ -363,6 +406,9 @@ try {
     fullJpegDimensions: fullSize,
     previewDimensions: data.preview,
     nativeDrag,
+    templatePreviews: Object.values(addedTemplates).flat().length,
+    signatureDimensions: signatureSize,
+    collageDimensions: collageSize,
     exportWallMs: ended - runningAt,
     exportPlusDialogMs: ended - beforeRun,
     cpuSeconds: +(after.cpu - baseline.cpu).toFixed(2),

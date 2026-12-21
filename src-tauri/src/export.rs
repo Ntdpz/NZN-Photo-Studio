@@ -1,5 +1,5 @@
 use crate::{
-    frame,
+    frame, layouts,
     model::{ExifText, Format, Frame, Output},
     photos::{self, Photo},
 };
@@ -42,7 +42,7 @@ pub struct Progress {
 }
 
 pub fn write_photo(
-    photo: &Photo,
+    group: &[Photo],
     text: &ExifText,
     frame_config: &Frame,
     output: Output,
@@ -50,9 +50,25 @@ pub fn write_photo(
     cancel: &AtomicBool,
 ) -> Result<(), String> {
     check_cancel(cancel)?;
-    let pixels = photos::decode(&photo.path)?.into_rgba8();
-    check_cancel(cancel)?;
-    let canvas = frame::render(pixels, frame_config, text, output.max_edge)?;
+    let photo = &group[0];
+    let canvas = if frame_config.template.group_size() == 1 {
+        let pixels = photos::decode(&photo.path)?.into_rgba8();
+        check_cancel(cancel)?;
+        frame::render(pixels, frame_config, text, output.max_edge)?
+    } else {
+        layouts::collage(
+            photo.dimensions,
+            group.len(),
+            frame_config,
+            text,
+            output.max_edge,
+            |index| {
+                check_cancel(cancel)?;
+                photos::decode(&group[index].path)
+                    .map_err(|error| format!("{}: {error}", group[index].name))
+            },
+        )?
+    };
     check_cancel(cancel)?;
     let mut temp = tempfile::Builder::new()
         .prefix(".nzn-")

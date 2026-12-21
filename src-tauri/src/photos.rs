@@ -18,6 +18,7 @@ pub struct Photo {
     pub path: PathBuf,
     pub name: String,
     pub exif: ExifText,
+    pub dimensions: (u32, u32),
 }
 
 #[derive(Serialize)]
@@ -52,7 +53,15 @@ pub fn inspect(path: PathBuf) -> Result<(Photo, Imported), String> {
         exif: exif.clone(),
         thumbnail: format!("data:image/jpeg;base64,{}", STANDARD.encode(bytes)),
     };
-    Ok((Photo { path, name, exif }, imported))
+    Ok((
+        Photo {
+            path,
+            name,
+            exif,
+            dimensions: (imported.width, imported.height),
+        },
+        imported,
+    ))
 }
 
 pub fn decode(path: &Path) -> Result<DynamicImage, String> {
@@ -147,7 +156,19 @@ fn read_exif(path: &Path) -> ExifText {
         aperture: aperture.unwrap_or_default(),
         shutter: shutter.unwrap_or_default(),
         iso: iso.map_or_else(String::new, |value| format!("ISO {value}")),
+        make: ascii(Tag::Make),
+        date: captured_at(&ascii(Tag::DateTimeOriginal)),
     }
+}
+
+fn captured_at(value: &str) -> String {
+    let Some((date, time)) = value.split_once(' ') else {
+        return value.to_owned();
+    };
+    let Some((clock, _seconds)) = time.rsplit_once(':') else {
+        return value.to_owned();
+    };
+    format!("{} {clock}", date.replace(':', "."))
 }
 
 fn decimal(value: f64) -> String {
