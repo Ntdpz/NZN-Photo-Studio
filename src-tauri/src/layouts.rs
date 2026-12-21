@@ -1,5 +1,6 @@
 use crate::{
     frame::{Text, clean_line, paste},
+    logos,
     model::{Alignment, ExifText, Frame, Position, Template},
     photos::MAX_PIXELS,
 };
@@ -7,6 +8,7 @@ use image::{
     DynamicImage, Rgb, RgbImage, RgbaImage,
     imageops::{self, FilterType},
 };
+use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Clone, Copy)]
 struct Area {
@@ -87,9 +89,39 @@ struct Lettering<'a> {
     text: Text,
     size: f32,
     align: Alignment,
+    logo: Option<&'a RgbaImage>,
 }
 
 impl Lettering<'_> {
+    fn mark(&mut self, area: [f32; 4], align: Alignment) {
+        let Some(logo) = self.logo else { return };
+        let [x, y, w, h] = area;
+        if w < 1.0 || h < 1.0 {
+            return;
+        }
+        let scale = (w / logo.width() as f32).min(h / logo.height() as f32);
+        let width = (logo.width() as f32 * scale)
+            .round()
+            .min(w.floor())
+            .max(1.0) as u32;
+        let height = (logo.height() as f32 * scale)
+            .round()
+            .min(h.floor())
+            .max(1.0) as u32;
+        let offset = match align {
+            Alignment::Left => 0.0,
+            Alignment::Center => (w - width as f32) / 2.0,
+            Alignment::Right => w - width as f32,
+        };
+        let left = (x + offset).floor() as u32;
+        let top = (y + (h - height as f32) / 2.0).floor() as u32;
+        if left + width > self.canvas.width() || top + height > self.canvas.height() {
+            return;
+        }
+        let scaled = imageops::resize(logo, width, height, FilterType::Lanczos3);
+        paste(self.canvas, &scaled, left, top, 0);
+    }
+
     fn line(&mut self, value: &str, area: [f32; 4], size: f32, align: Alignment) {
         self.text
             .draw(self.canvas, value, area, self.size * size, align);
@@ -111,6 +143,29 @@ impl Lettering<'_> {
             let row = row_scale * size;
             self.line(text, [x, y, w, row], size, align);
             y += row;
+        }
+    }
+
+    fn paragraph(&mut self, content: &str, area: [f32; 4], size: f32, align: Alignment) {
+        let [x, y, width, height] = area;
+        let size = self.size * size;
+        if size < 1.0 || width < 1.0 {
+            return;
+        }
+        let lines = self.text.wrap(content, size, width);
+        if lines.is_empty() {
+            return;
+        }
+        let row = (size * 1.32).min(height / lines.len() as f32);
+        let start = y + (height - row * lines.len() as f32) / 2.0;
+        for (index, line) in lines.iter().enumerate() {
+            self.text.draw(
+                self.canvas,
+                line,
+                [x, start + row * index as f32, width, row],
+                size,
+                align,
+            );
         }
     }
 }
@@ -135,13 +190,27 @@ pub fn render(
     use Template::*;
     let (width, height) = photo.dimensions();
     let short = width.min(height) as f32;
-    let edge = short * f32::from(frame.border) / 100.0;
+    let edge = short * f32::from(frame.border) / 100.0
+        * if frame.template == GalleryMat {
+            1.8
+        } else {
+            1.0
+        };
     let font_size = short * f32::from(frame.size) / 100.0;
     let fields = Copy::new(frame, exif);
     let side = matches!(frame.template, FieldNotes | Editorial);
     let overlay = matches!(
         frame.template,
-        WarmPaper | Film | Watermark | Overlay | VerticalTitle | CornerTitle
+        WarmPaper
+            | Film
+            | Watermark
+            | Overlay
+            | VerticalTitle
+            | CornerTitle
+            | BrandOverlay
+            | CenterStamp
+            | LowerThird
+            | InsetOverlay
     );
     let band = if side {
         (short * 0.32).max(font_size * 7.0)
@@ -149,7 +218,8 @@ pub fn render(
         0.0
     } else {
         let (minimum, rows) = match frame.template {
-            Signature | SplitStrip => (0.10, 3.2),
+            Signature | SplitStrip | CreditStrip => (0.10, 3.2),
+            BadgeStrip => (0.14, 4.0),
             PhotoCredit => (0.11, 4.1),
             DateCard | SpecCards | ParamHeader => (0.20, 5.8),
             _ => (0.17, 5.0),
@@ -205,8 +275,14 @@ pub fn render(
         }
     };
     let mut canvas = canvas(output_w, output_h, frame.background)?;
-    if frame.template == Ambient {
-        ambient_background(&mut canvas, &photo, frame.background);
+    if matches!(frame.template, Ambient | GlassPrint) {
+        ambient_background(
+            &mut canvas,
+            &photo,
+            image_area,
+            frame.background,
+            frame.template == GlassPrint,
+        );
     }
     if matches!(frame.template, SoftPrint | GalleryMat) {
         print_shadow(&mut canvas, image_area, px(short * 0.024).max(1));
@@ -216,7 +292,7 @@ pub fn render(
     } else {
         imageops::resize(&photo, image_area.w, image_area.h, FilterType::Lanczos3)
     };
-    let radius = if frame.template == Ambient {
+    let radius = if matches!(frame.template, Ambient | GlassPrint) {
         px(short * 0.035)
     } else {
         0
@@ -226,15 +302,21 @@ pub fn render(
     if frame.template == Film {
         film_edges(&mut canvas, image_area, edge, frame.foreground);
     }
-    if overlay {
+    if frame.template == ParamHeader {
+        header_ink(&mut canvas, text_area, frame.foreground);
+    }
+    if overlay && !matches!(frame.template, CenterStamp | BrandOverlay) {
         let lower = !top || matches!(frame.template, VerticalTitle | CornerTitle);
         fade(&mut canvas, image_area, lower);
     }
+    let brightness = frame.background.into_iter().map(u16::from).sum::<u16>();
+    let logo = logos::resolve(frame, exif, overlay || brightness < 280)?;
     let mut letters = Lettering {
         canvas: &mut canvas,
         text: Text::new(frame.font, frame.foreground)?,
         size: font_size * scale,
         align: frame.align,
+        logo: logo.as_ref(),
     };
     draw_layout(&mut letters, frame, &fields, text_area);
     Ok(canvas)
@@ -257,7 +339,7 @@ fn draw_layout(draw: &mut Lettering<'_>, frame: &Frame, f: &Copy, a: Area) {
     match frame.template {
         Signature => {
             let settings = join([&f.exposure[1], &f.exposure[2], &f.exposure[3]], "  ");
-            draw.line(mark, a.part(0.035, 0.10, 0.26, 0.80), 1.35, Left);
+            draw.mark(a.part(0.031, 0.21, 0.16, 0.58), Left);
             draw.block(
                 &[(&gear, 1.0), (&settings, 0.96)],
                 a.part(0.30, 0.05, 0.25, 0.90),
@@ -276,7 +358,12 @@ fn draw_layout(draw: &mut Lettering<'_>, frame: &Frame, f: &Copy, a: Area) {
                 a.part(0.035, 0.05, 0.31, 0.90),
                 Left,
             );
-            draw.line(mark, a.part(0.36, 0.09, 0.21, 0.82), 1.55, Center);
+            draw.mark(a.part(0.37, 0.14, 0.18, 0.72), Center);
+            vertical_rule(
+                draw.canvas,
+                a.part(0.565, 0.25, 0.0015, 0.50),
+                frame.foreground,
+            );
             let secondary = join([&f.location, &byline, &f.caption], "  ·  ");
             draw.block(
                 &[(&f.settings, 1.04), (&secondary, 0.90)],
@@ -284,13 +371,47 @@ fn draw_layout(draw: &mut Lettering<'_>, frame: &Frame, f: &Copy, a: Area) {
                 Left,
             );
         }
+        CreditStrip | BadgeStrip => {
+            if frame.template == CreditStrip {
+                draw.block(
+                    &[(&byline, 1.05), (&place_date, 0.83)],
+                    a.part(0.032, 0.05, 0.46, 0.90),
+                    Left,
+                );
+                draw.mark(a.part(0.50, 0.18, 0.12, 0.64), Center);
+                vertical_rule(
+                    draw.canvas,
+                    a.part(0.635, 0.25, 0.0015, 0.50),
+                    frame.foreground,
+                );
+                draw.block(
+                    &[(&gear, 1.05), (&f.settings, 1.02)],
+                    a.part(0.65, 0.06, 0.32, 0.88),
+                    Right,
+                );
+            } else {
+                draw.mark(a.part(0.035, 0.15, 0.13, 0.70), Left);
+                draw.block(
+                    &[(&gear, 1.26), (&f.settings, 1.04)],
+                    a.part(0.185, 0.07, 0.50, 0.86),
+                    Left,
+                );
+                let heading = join([&f.location, &byline], "  ·  ");
+                draw.block(
+                    &[(&heading, 1.12), (&f.date, 0.89)],
+                    a.part(0.70, 0.07, 0.265, 0.86),
+                    Right,
+                );
+            }
+        }
         DateCard => {
             let (heading, subheading) = date_heading(&f.date, &f.title);
             draw.block(
-                &[(heading, 2.3), (&subheading, 1.05), (mark, 1.2)],
-                a.part(0.045, 0.07, 0.42, 0.86),
+                &[(heading, 2.3), (&subheading, 1.05)],
+                a.part(0.045, 0.05, 0.42, 0.58),
                 Left,
             );
+            draw.mark(a.part(0.05, 0.67, 0.22, 0.26), Left);
             draw.block(
                 &[
                     (&f.settings, 1.12),
@@ -303,18 +424,28 @@ fn draw_layout(draw: &mut Lettering<'_>, frame: &Frame, f: &Copy, a: Area) {
             );
         }
         SpecCards => {
-            let camera = join([&gear, mark], "  |  ");
-            draw.line(&camera, a.part(0.08, 0.05, 0.84, 0.24), 1.42, Center);
-            let fields: Vec<_> = ["Focal", "Aperture", "Shutter", "ISO"]
-                .into_iter()
-                .zip(&f.exposure)
-                .filter(|(_, value)| !value.is_empty())
-                .collect();
+            draw.line(&gear, a.part(0.12, 0.05, 0.35, 0.24), 1.4, Right);
+            draw.mark(a.part(0.51, 0.07, 0.28, 0.21), Left);
+            let fields: Vec<_> = [
+                (2, "s", " s"),
+                (3, "ISO", "ISO "),
+                (0, "mm", " mm"),
+                (1, "f", "f/"),
+            ]
+            .into_iter()
+            .filter_map(|(index, label, remove)| {
+                let value = f.exposure[index]
+                    .trim()
+                    .trim_start_matches(remove)
+                    .trim_end_matches(remove);
+                (!value.is_empty()).then_some((label, value))
+            })
+            .collect();
             let width = 0.76 / fields.len().max(1) as f32;
             for (index, (label, value)) in fields.into_iter().enumerate() {
                 let x = 0.12 + width * index as f32;
                 let pill = a.part(x + width * 0.10, 0.36, width * 0.80, 0.24);
-                rule(draw.canvas, pill, frame.foreground, 0.82);
+                pill_outline(draw.canvas, pill, frame.foreground);
                 draw.line(value, pill, 1.0, Center);
                 draw.line(label, a.part(x, 0.62, width, 0.14), 0.69, Center);
             }
@@ -332,14 +463,13 @@ fn draw_layout(draw: &mut Lettering<'_>, frame: &Frame, f: &Copy, a: Area) {
                 ("ISO", f.exposure[3].as_str()),
                 ("Credit", f.credit.as_str()),
             ];
-            draw.line(mark, a.part(0.11, 0.10, 0.78, 0.17), 1.65, align);
             let occupied: Vec<_> = notes
                 .into_iter()
                 .filter(|(_, value)| !value.is_empty())
                 .collect();
             let row =
                 (draw.size * 1.75 / a.h.max(1) as f32).min(0.55 / occupied.len().max(1) as f32);
-            let origin = 0.30 + (0.52 - row * occupied.len() as f32).max(0.0) / 2.0;
+            let origin = 0.69 - row * occupied.len() as f32;
             for (index, (label, value)) in occupied.into_iter().enumerate() {
                 let y = origin + index as f32 * row;
                 draw.line(label, a.part(0.08, y, 0.31, row), 0.68, Left);
@@ -351,14 +481,12 @@ fn draw_layout(draw: &mut Lettering<'_>, frame: &Frame, f: &Copy, a: Area) {
                     0.88,
                 );
             }
-            draw.line(&f.caption, a.part(0.09, 0.86, 0.82, 0.10), 0.8, align);
+            draw.mark(a.part(0.19, 0.74, 0.62, 0.15), align);
+            draw.line(&f.caption, a.part(0.09, 0.90, 0.82, 0.09), 0.8, align);
         }
         Editorial => {
-            draw.block(
-                &[(&f.title, 2.9), (&f.caption, 1.08)],
-                a.part(0.11, 0.17, 0.78, 0.47),
-                align,
-            );
+            draw.paragraph(&f.title, a.part(0.10, 0.15, 0.80, 0.30), 2.65, align);
+            draw.paragraph(&f.caption, a.part(0.10, 0.48, 0.80, 0.21), 1.10, align);
             draw.block(
                 &[
                     (&byline, 1.02),
@@ -368,6 +496,55 @@ fn draw_layout(draw: &mut Lettering<'_>, frame: &Frame, f: &Copy, a: Area) {
                 ],
                 a.part(0.11, 0.67, 0.78, 0.26),
                 align,
+            );
+        }
+        BrandOverlay | InsetOverlay => {
+            draw.mark(a.part(0.36, 0.040, 0.28, 0.083), Center);
+            if frame.template == BrandOverlay {
+                let credit = if f.credit.is_empty() {
+                    String::new()
+                } else {
+                    format!("© {}", f.credit)
+                };
+                draw.block(
+                    &[(&credit, 1.25), (&place_date, 0.86)],
+                    a.part(0.05, 0.865, 0.90, 0.105),
+                    Center,
+                );
+            } else {
+                draw.block(
+                    &[(&place_date, 0.93), (&f.settings, 1.30)],
+                    a.part(0.06, 0.82, 0.88, 0.155),
+                    Center,
+                );
+            }
+        }
+        CenterStamp => {
+            draw.mark(a.part(0.36, 0.43, 0.28, 0.09), Center);
+            let shot = if gear.is_empty() {
+                String::new()
+            } else {
+                format!("Shot on {gear}")
+            };
+            draw.block(
+                &[(&shot, 1.15), (&byline, 0.95), (&f.caption, 0.86)],
+                a.part(0.14, 0.53, 0.72, 0.13),
+                Center,
+            );
+        }
+        LowerThird => {
+            draw.mark(a.part(0.04, 0.83, 0.19, 0.13), Left);
+            vertical_rule(
+                draw.canvas,
+                a.part(0.25, 0.84, 0.0015, 0.10),
+                frame.foreground,
+            );
+            let credit = join([&byline, &f.date], "   ");
+            let settings = join([&gear, &f.settings], "   ");
+            draw.block(
+                &[(&credit, 1.05), (&settings, 0.95)],
+                a.part(0.275, 0.80, 0.68, 0.17),
+                Left,
             );
         }
         WarmPaper | Film | Watermark | Overlay => {
@@ -409,38 +586,89 @@ fn draw_layout(draw: &mut Lettering<'_>, frame: &Frame, f: &Copy, a: Area) {
             } else {
                 &f.title
             };
-            let words: Vec<_> = title
-                .split_whitespace()
-                .take(8)
-                .map(|word| {
-                    (
-                        word,
-                        if frame.template == VerticalTitle {
-                            4.0
-                        } else {
-                            2.8
-                        },
-                    )
-                })
-                .collect();
+            let glyphs: Vec<_> = title.graphemes(true).collect();
             if frame.template == CornerTitle {
-                for (index, word) in words.chunks(words.len().div_ceil(4).max(1)).enumerate() {
+                let letters: Vec<_> = glyphs
+                    .into_iter()
+                    .filter(|letter| !letter.trim().is_empty())
+                    .collect();
+                for (index, letters) in letters.chunks(letters.len().div_ceil(4).max(1)).enumerate()
+                {
                     let left = index % 2 == 0;
-                    let area = a.part(
-                        if left { 0.065 } else { 0.56 },
-                        if index < 2 { 0.10 } else { 0.70 },
-                        0.375,
-                        0.14,
+                    draw.line(
+                        &letters.concat(),
+                        a.part(
+                            if left { 0.065 } else { 0.57 },
+                            if index < 2 { 0.09 } else { 0.77 },
+                            0.365,
+                            0.16,
+                        ),
+                        4.2,
+                        if left { Left } else { Right },
                     );
-                    draw.block(word, area, if left { Left } else { Right });
                 }
+                draw.block(
+                    &[(&f.location, 0.94), (&byline, 1.02)],
+                    a.part(0.47, 0.015, 0.47, 0.11),
+                    Right,
+                );
+                if !f.title.is_empty() {
+                    draw.paragraph(&f.caption, a.part(0.075, 0.57, 0.50, 0.16), 1.18, Left);
+                }
+                draw.line(&f.date, a.part(0.065, 0.91, 0.87, 0.055), 0.82, Left);
             } else {
-                draw.block(&words, a.part(0.09, 0.08, 0.82, 0.63), align);
+                let glyphs: Vec<_> = glyphs.into_iter().take(14).collect();
+                let count = glyphs.len();
+                let row = 0.64 / count.max(1) as f32;
+                for (index, glyph) in glyphs.into_iter().enumerate() {
+                    let size = if index == 0 || index + 1 == count {
+                        3.6
+                    } else {
+                        2.15
+                    };
+                    let offset = if index.is_multiple_of(2) { 0.34 } else { 0.43 };
+                    draw.line(
+                        glyph,
+                        a.part(offset, 0.085 + row * index as f32, 0.23, row),
+                        size,
+                        Center,
+                    );
+                }
+                if !f.title.is_empty() {
+                    draw.paragraph(&f.caption, a.part(0.09, 0.76, 0.82, 0.12), 1.05, Center);
+                }
+                draw.block(
+                    &[(&byline, 1.06), (&place_date, 0.82)],
+                    a.part(0.07, 0.885, 0.86, 0.095),
+                    Center,
+                );
             }
+        }
+        GalleryMat => {
             draw.block(
-                &[(&byline, 1.1), (&place_date, 0.88), (&f.settings, 0.86)],
-                a.part(0.06, 0.84, 0.88, 0.13),
-                align,
+                &[(&place_date, 1.06), (&f.credit, 1.05), (&f.caption, 0.95)],
+                a.part(0.10, 0.05, 0.80, 0.90),
+                Center,
+            );
+        }
+        ParamHeader | StudioPrint | Ambient | SoftPrint | GlassPrint => {
+            let info = join([&f.date, &f.settings, &f.location], "  |  ");
+            draw.mark(a.part(0.39, 0.10, 0.22, 0.32), Center);
+            let credit = if matches!(frame.template, SoftPrint | GlassPrint) && !f.credit.is_empty()
+            {
+                format!("© {}", f.credit)
+            } else {
+                byline
+            };
+            draw.block(
+                &[
+                    (&gear, 1.02),
+                    (&info, 1.04),
+                    (&credit, 0.95),
+                    (&f.caption, 0.76),
+                ],
+                a.part(0.055, 0.44, 0.89, 0.49),
+                Center,
             );
         }
         _ => {
@@ -453,14 +681,6 @@ fn draw_layout(draw: &mut Lettering<'_>, frame: &Frame, f: &Copy, a: Area) {
                     (&gear, 0.82),
                     (&f.settings, 0.83),
                     (&f.caption, 0.86),
-                ]
-            } else if matches!(frame.template, GalleryMat | SoftPrint) {
-                [
-                    (&f.title, 1.42),
-                    (&place_date, 0.92),
-                    (&f.settings, 0.86),
-                    (&byline, 1.0),
-                    (&f.caption, 0.79),
                 ]
             } else {
                 [
@@ -516,6 +736,53 @@ fn rule(canvas: &mut RgbImage, [x, y, w, h]: [f32; 4], tint: [u8; 3], opacity: f
     }
 }
 
+fn blend(pixel: &mut Rgb<u8>, tint: [u8; 3], strength: f32) {
+    for (channel, ink) in pixel.0.iter_mut().zip(tint) {
+        *channel =
+            (f32::from(*channel) * (1.0 - strength) + f32::from(ink) * strength).round() as u8;
+    }
+}
+
+fn vertical_rule(canvas: &mut RgbImage, [x, y, w, h]: [f32; 4], tint: [u8; 3]) {
+    for row in y as u32..((y + h) as u32).min(canvas.height()) {
+        for col in x as u32..((x + w).ceil() as u32).min(canvas.width()) {
+            blend(canvas.get_pixel_mut(col, row), tint, 0.24);
+        }
+    }
+}
+
+fn pill_outline(canvas: &mut RgbImage, [x, y, w, h]: [f32; 4], tint: [u8; 3]) {
+    let radius = (h * 0.25).min(w * 0.25);
+    let stroke = (h * 0.04).max(1.0);
+    for row in y as u32..((y + h) as u32).min(canvas.height()) {
+        for col in x as u32..((x + w) as u32).min(canvas.width()) {
+            let dx = radius - (col as f32 - x).min(x + w - col as f32);
+            let dy = radius - (row as f32 - y).min(y + h - row as f32);
+            let distance = dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0);
+            if distance > radius - stroke && distance <= radius {
+                blend(canvas.get_pixel_mut(col, row), tint, 0.33);
+            }
+        }
+    }
+}
+
+fn header_ink(canvas: &mut RgbImage, region: Area, ink: [u8; 3]) {
+    for dy in 0..region.h {
+        for dx in 0..region.w / 3 {
+            let u = dx as f32 / (region.w as f32 * 0.33);
+            let v = dy as f32 / region.h as f32;
+            let ring = (u * 0.9 + 0.10).hypot((v - 0.11) * 0.83);
+            let brush = 0.08 + (ring * 16.0).sin() * 0.055;
+            let opacity = (1.0 - u).powi(2) * brush * (1.0 - v * 0.36);
+            blend(
+                canvas.get_pixel_mut(region.x + dx, region.y + dy),
+                ink,
+                opacity,
+            );
+        }
+    }
+}
+
 fn fade(canvas: &mut RgbImage, area: Area, lower: bool) {
     let depth = (area.h / 3).max(1);
     for step in 0..depth {
@@ -548,14 +815,41 @@ fn print_shadow(canvas: &mut RgbImage, area: Area, spread: u32) {
     }
 }
 
-fn ambient_background(canvas: &mut RgbImage, photo: &RgbaImage, background: [u8; 3]) {
+fn ambient_background(
+    canvas: &mut RgbImage,
+    photo: &RgbaImage,
+    area: Area,
+    background: [u8; 3],
+    glass: bool,
+) {
     let small = imageops::resize(photo, 32, 32, FilterType::Triangle);
     let small = imageops::blur(&small, 4.0);
     let (width, height) = canvas.dimensions();
+    let radius = (area.w.min(area.h) as f32 * 0.04) as u32;
     for (x, y, pixel) in canvas.enumerate_pixels_mut() {
-        let sample = small.get_pixel(x * 32 / width, y * 32 / height);
-        for ((out, color), base) in pixel.0.iter_mut().zip(sample.0).zip(background) {
-            *out = ((u16::from(color) * 2 + u16::from(base) * 3) / 5) as u8;
+        if x >= area.x + radius
+            && x < area.x + area.w.saturating_sub(radius)
+            && y >= area.y + radius
+            && y < area.y + area.h.saturating_sub(radius)
+        {
+            continue;
+        }
+        let u = x as f32 * 30.999 / width.max(1) as f32;
+        let v = y as f32 * 30.999 / height.max(1) as f32;
+        let (xx, yy) = (u as u32, v as u32);
+        let colors = [
+            small.get_pixel(xx, yy),
+            small.get_pixel(xx + 1, yy),
+            small.get_pixel(xx, yy + 1),
+            small.get_pixel(xx + 1, yy + 1),
+        ];
+        let (fx, fy) = (u.fract(), v.fract());
+        let tone = if glass { 0.23 } else { 0.47 };
+        for (index, (out, base)) in pixel.0.iter_mut().zip(background).enumerate() {
+            let above = f32::from(colors[0][index]) * (1.0 - fx) + f32::from(colors[1][index]) * fx;
+            let below = f32::from(colors[2][index]) * (1.0 - fx) + f32::from(colors[3][index]) * fx;
+            *out =
+                ((above * (1.0 - fy) + below * fy) * tone + f32::from(base) * (1.0 - tone)) as u8;
         }
     }
 }
@@ -573,6 +867,17 @@ fn film_edges(canvas: &mut RgbImage, area: Area, edge: u32, ink: [u8; 3]) {
                     canvas.put_pixel(xx, yy, Rgb(ink));
                 }
             }
+        }
+    }
+    // Deterministic speckles only on the mat, at fixed relative density.
+    let (width, height) = canvas.dimensions();
+    let mut noise = 7_u32;
+    for _ in 0..(width + height) * 2 {
+        noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let x = noise % width;
+        let y = noise.rotate_left(13) % height;
+        if x < area.x || y < area.y || x >= area.x + area.w || y >= area.y + area.h {
+            blend(canvas.get_pixel_mut(x, y), ink, 0.14);
         }
     }
 }
@@ -597,8 +902,16 @@ pub fn collage(
     };
     let border = nominal * f32::from(frame.border) / 100.0;
     let font = nominal * f32::from(frame.size) / 100.0;
-    let gap = nominal * 0.022;
-    let footer = (nominal * 0.13).max(font * 4.8);
+    let gap = if frame.template == Template::MonoPair {
+        0.0
+    } else {
+        nominal * 0.022
+    };
+    let footer = if frame.template == Template::MonoPair {
+        0.0
+    } else {
+        (nominal * 0.13).max(font * 4.8)
+    };
     let tile_h = nominal * aspect;
     let image_h = if stacked {
         tile_h * slots as f32 + gap * slots.saturating_sub(1) as f32
@@ -621,7 +934,7 @@ pub fn collage(
     } else {
         tile_h
     };
-    let footer = px(footer).max(1);
+    let footer = px(footer);
     let mut canvas = canvas(
         gallery_w + 2 * margin,
         image_h + 2 * margin + footer,
@@ -629,6 +942,12 @@ pub fn collage(
     )?;
     let top = matches!(frame.position, Position::Top);
     let image_y = margin + if top { footer } else { 0 };
+    let mut last_tile = Area {
+        x: margin,
+        y: image_y,
+        w: gallery_w,
+        h: tile_h,
+    };
     for index in 0..slots {
         let tile = if stacked {
             Area {
@@ -677,8 +996,9 @@ pub fn collage(
         }
         .into_rgba8();
         paste(&mut canvas, &photo, tile.x, tile.y, 0);
+        last_tile = tile;
     }
-    let area = Area {
+    let mut area = Area {
         x: margin,
         y: if top { margin } else { image_y + image_h },
         w: gallery_w,
@@ -694,21 +1014,56 @@ pub fn collage(
         ],
         "  ·  ",
     );
+    if frame.template == Template::MonoPair {
+        fade(&mut canvas, last_tile, !top);
+        area = last_tile;
+    }
     let mut letters = Lettering {
         canvas: &mut canvas,
         text: Text::new(frame.font, frame.foreground)?,
         size: font * scale,
         align: frame.align,
+        logo: None,
     };
-    letters.block(
-        &[
-            (&fields.title, 1.5),
-            (&fields.caption, 1.0),
-            (&fields.credit, 0.92),
-            (&meta, 0.76),
-        ],
-        area.part(0.05, 0.08, 0.90, 0.84),
-        frame.align,
-    );
+    if frame.template == Template::MonoPair {
+        let y = if top { 0.12 } else { 0.31 };
+        let credit = if fields.credit.is_empty() {
+            String::new()
+        } else {
+            format!("Photo by {}", fields.credit)
+        };
+        letters.line(&credit, area.part(0.08, y, 0.84, 0.11), 0.95, frame.align);
+        letters.paragraph(
+            &fields.title,
+            area.part(0.065, y + 0.11, 0.87, 0.23),
+            2.15,
+            frame.align,
+        );
+        letters.paragraph(
+            &fields.caption,
+            area.part(0.08, y + 0.34, 0.84, 0.17),
+            1.05,
+            frame.align,
+        );
+        letters.line(&meta, area.part(0.08, 0.89, 0.84, 0.09), 0.75, frame.align);
+    } else {
+        letters.line(
+            &fields.title,
+            area.part(0.055, 0.03, 0.89, 0.21),
+            1.50,
+            frame.align,
+        );
+        letters.paragraph(
+            &fields.caption,
+            area.part(0.055, 0.26, 0.89, 0.32),
+            1.04,
+            frame.align,
+        );
+        letters.block(
+            &[(&fields.credit, 0.92), (&meta, 0.76)],
+            area.part(0.055, 0.60, 0.89, 0.36),
+            frame.align,
+        );
+    }
     Ok(canvas)
 }

@@ -1,6 +1,7 @@
 mod export;
 mod frame;
 mod layouts;
+mod logos;
 mod model;
 mod photos;
 mod presets;
@@ -67,6 +68,16 @@ async fn import_photo(path: PathBuf, studio: State<'_, Shared>) -> CommandResult
             gallery.push(photo);
         }
         Ok(imported)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn import_logo(path: PathBuf, studio: State<'_, Shared>) -> CommandResult<String> {
+    let studio = Arc::clone(&studio.0);
+    worker(move || {
+        let _pixels = lock(&studio.pixels)?;
+        logos::import(&path)
     })
     .await
 }
@@ -295,6 +306,7 @@ pub fn run() {
         .manage(Shared::default())
         .invoke_handler(tauri::generate_handler![
             import_photo,
+            import_logo,
             render_preview,
             export_batch,
             cancel_export,

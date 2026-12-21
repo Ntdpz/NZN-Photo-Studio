@@ -68,12 +68,13 @@ if (!$window) {
 [DialogWindow]::SetForegroundWindow([IntPtr]$window.Current.NativeWindowHandle) | Out-Null
 Start-Sleep -Milliseconds 200
 $handle = [IntPtr]$window.Current.NativeWindowHandle
-$control = if ($Title -eq 'Import photos') { 1148 } else { 1152 }
+$chooseImport = $Title -ne 'Choose export folder'
+$control = if ($chooseImport) { 1148 } else { 1152 }
 if (![DialogWindow]::SetFilename($handle, $Path, $control)) {
     throw 'Could not set the native dialog path.'
 }
 [DialogWindow]::Confirm($handle)
-if ($Title -ne 'Import photos') {
+if (!$chooseImport) {
     Start-Sleep -Milliseconds 350
     if ([DialogWindow]::IsWindow($handle)) {
         [DialogWindow]::SetFilename($handle, '', $control) | Out-Null

@@ -169,6 +169,29 @@ impl Text {
         })
     }
 
+    pub fn wrap(&self, content: &str, size: f32, width: f32) -> Vec<String> {
+        let fits =
+            |line: &str| shape(&self.face, line).1 * size / self.font.height_unscaled() <= width;
+        let mut rows = Vec::new();
+        let mut line = String::new();
+        for word in content.split_whitespace() {
+            let candidate = if line.is_empty() {
+                word.to_owned()
+            } else {
+                format!("{line} {word}")
+            };
+            if !line.is_empty() && !fits(&candidate) {
+                rows.push(std::mem::replace(&mut line, word.to_owned()));
+            } else {
+                line = candidate;
+            }
+        }
+        if !line.is_empty() {
+            rows.push(line);
+        }
+        rows
+    }
+
     pub fn draw(
         &self,
         canvas: &mut RgbImage,

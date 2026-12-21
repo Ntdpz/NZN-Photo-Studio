@@ -1,4 +1,4 @@
-import { exifFields, exifKeys, templateCategories, templates } from "./model";
+import { exifFields, exifKeys, logoChoices, templateCategories, templates } from "./model";
 
 const marks = {
   logo: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7 15l4-4 3 3 2-2 2 2M9 18h6"/><circle cx="15" cy="8" r="1"/>',
@@ -94,6 +94,13 @@ document.body.innerHTML = `
           <div class="field-pair">
             <label>Photographer<input id="credit" type="text" maxlength="160" placeholder="Name"></label>
             <label>Location<input id="location" type="text" maxlength="160" placeholder="Place"></label>
+          </div>
+        </div>
+        <div class="logo-control" id="logo-control" hidden>
+          <label>Camera logo<select id="logo-choice">${Object.entries(logoChoices).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>
+          <div class="logo-row">
+            <button type="button" id="import-logo">${icon("folder")} Choose logo file</button>
+            <img id="custom-logo-preview" alt="Custom logo preview" hidden>
           </div>
         </div>
         <label>Caption<input id="caption" type="text" maxlength="160" placeholder="Add a batch caption"></label>

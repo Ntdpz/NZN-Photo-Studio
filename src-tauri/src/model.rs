@@ -35,12 +35,15 @@ pub enum Template {
     Custom,
     Signature,
     SplitStrip,
+    CreditStrip,
+    BadgeStrip,
     StudioPrint,
     DateCard,
     SpecCards,
     ParamHeader,
     FieldNotes,
     SoftPrint,
+    GlassPrint,
     Ambient,
     GalleryMat,
     WarmPaper,
@@ -48,6 +51,10 @@ pub enum Template {
     PhotoCredit,
     Watermark,
     Overlay,
+    BrandOverlay,
+    CenterStamp,
+    LowerThird,
+    InsetOverlay,
     Editorial,
     VerticalTitle,
     CornerTitle,
@@ -64,6 +71,25 @@ impl Template {
             _ => 1,
         }
     }
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LogoChoice {
+    #[default]
+    Auto,
+    Hidden,
+    Custom,
+    Samsung,
+    Sony,
+    SonyAlpha,
+    Canon,
+    Nikon,
+    Fujifilm,
+    Leica,
+    Lumix,
+    Dji,
+    Hasselblad,
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]
@@ -123,6 +149,8 @@ pub struct Frame {
     pub title: String,
     pub credit: String,
     pub location: String,
+    pub logo: Option<String>,
+    pub logo_choice: LogoChoice,
 }
 
 impl Default for Frame {
@@ -141,6 +169,8 @@ impl Default for Frame {
             title: String::new(),
             credit: String::new(),
             location: String::new(),
+            logo: None,
+            logo_choice: LogoChoice::Auto,
         }
     }
 }
@@ -149,6 +179,13 @@ impl Frame {
     pub fn validate(&self) -> Result<(), String> {
         if self.border > 20 || !(1..=8).contains(&self.size) {
             return Err("Frame width or text size is out of range.".into());
+        }
+        if self
+            .logo
+            .as_ref()
+            .is_some_and(|logo| logo.len() > crate::logos::MAX_ENCODED)
+        {
+            return Err("The uploaded logo exceeds the embedded image limit.".into());
         }
         if [&self.caption, &self.title, &self.credit, &self.location]
             .into_iter()

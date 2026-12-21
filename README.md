@@ -17,13 +17,17 @@
 - หมวด **Frames** เพิ่ม Gallery Mat, Soft Print, Warm Paper และ Film Negative ส่วน **Covers** มี Watermark, Editorial, Vertical Title และ Corner Title ให้กรอก **Title**, **Photographer**, **Location** และ **Caption** ตามต้องการ
 - หมวด **Collage** มี Triptych, Color & Mono และ Diptych ติ๊กภาพใน Gallery เพื่อรวมตามลำดับแถว Triptych ใช้ได้สูงสุด 3 รูปต่อไฟล์ ส่วนคู่ใช้ 2 รูปต่อไฟล์ หากชุดคู่เหลือรูปเดียว จะใช้รูปนั้นทั้งสองช่อง ข้อมูล EXIF ของชุดมาจากรูปแรก
 
+ในเทมเพลตที่มีตำแหน่งโลโก้ ให้เปิด **Photo text → Camera logo** แล้วเลือก **Auto from EXIF**, ชื่อแบรนด์, **Hide logo** หรือ **Choose logo file** รูปที่ล้าง EXIF มาแล้วสามารถเลือกแบรนด์เองได้ โลโก้ที่นำเข้าแบบกำหนดเองจะติดไปกับ Preset ที่บันทึกไว้ [ที่มาของไฟล์โลโก้](src-tauri/assets/brands/SOURCES.md)
+
+ดูชื่อเทมเพลตที่ใช้กับภาพอ้างอิงแต่ละกลุ่มใน [ตารางเทียบภาพอ้างอิง](docs/reference-frames.md)
+
 แอปจะตั้งชื่อไฟล์ผลลัพธ์เป็น `ชื่อเดิม-framed.jpg` หรือ `ชื่อเดิม-framed.png` และเพิ่มเลขเมื่อชื่อซ้ำ **Full resolution** เก็บขนาดพิกเซลของภาพต้นฉบับหลังปรับ EXIF orientation แล้วเพิ่มพื้นที่กรอบ ตัวเลือก longest edge จำกัดขนาดของทั้งภาพรวมกรอบโดยคงอัตราส่วนและจำกัดการขยายไว้ที่ขนาดเต็มของต้นฉบับ
 
 ## ติดตั้งและรันบน Windows
 
 ใช้ตัวติดตั้ง x64 ใน `src-tauri/target/release/bundle/nsis/` หรือเปิด `src-tauri/target/release/nzn-photo-studio.exe` จากผลการ build เครื่องต้องมี Microsoft Edge WebView2 Runtime ติดตั้งอยู่แล้ว ตัวติดตั้งแอปไม่ดาวน์โหลด Runtime ระหว่างติดตั้ง [ข้อกำหนดของ Tauri สำหรับ Windows](https://v2.tauri.app/start/prerequisites/#windows)
 
-ไฟล์ Windows รุ่น 1.1.0 ที่สร้างใน workspace นี้อยู่ใน `src-tauri/target/v1.1/release/` และตัวติดตั้งอยู่ในโฟลเดอร์ `bundle/nsis/` ภายใต้ตำแหน่งเดียวกัน
+ไฟล์ Windows รุ่น 1.2.0 ที่สร้างใน workspace นี้อยู่ใน `src-tauri/target/release/` และตัวติดตั้งอยู่ในโฟลเดอร์ `bundle/nsis/` ภายใต้ตำแหน่งเดียวกัน
 
 ## พัฒนาและ build
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- บรรจุโลโก้จากไฟล์ต้นฉบับ 10 แบบ พร้อมเลือกอัตโนมัติจาก EXIF เลือกเอง ซ่อน หรือนำเข้า PNG/JPEG ของผู้ใช้
+- เพิ่ม Credit Strip, Badge Strip, Glass Print, Lower Third, Inset Overlay, Brand Cover และ Center Stamp
+- ปรับ Vertical Title ให้เรียงตัวอักษรสลับแนว, Corner Title ให้กระจายตัวอักษรตามมุม และ Color & Mono ให้พิมพ์หัวเรื่องบนภาพขาวดำ
+
 ## 1.1.0
 
 - เพิ่ม 21 เทมเพลตจากภาพอ้างอิง รวม Signature Strip, Field Notes, Film Negative, ปกตัวอักษร และคอลลาจ

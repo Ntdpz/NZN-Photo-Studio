@@ -1,4 +1,4 @@
-param([string]$Directory = '.test-output/input')
+param([string]$Directory = '.test-output/input', [string]$ReferencePhoto)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -28,3 +28,16 @@ $graphics.Dispose()
 $png.Save((Join-Path $folder 'Transparent.png'), [System.Drawing.Imaging.ImageFormat]::Png)
 $png.Dispose()
 [System.IO.File]::WriteAllBytes((Join-Path $folder 'Broken.jpg'), [byte[]]@(255, 216, 0, 1, 2))
+
+if ($ReferencePhoto) {
+    $reference = [System.Drawing.Bitmap]::new($ReferencePhoto)
+    try {
+        # Image 27312 already has a 7.2% footer. Keep only the photograph in the test copy.
+        $height = [int][Math]::Floor($reference.Height * 0.9275)
+        $crop = $reference.Clone([System.Drawing.Rectangle]::new(0, 0, $reference.Width, $height), [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        try { $crop.Save((Join-Path $folder 'Reference.jpg'), [System.Drawing.Imaging.ImageFormat]::Jpeg) }
+        finally { $crop.Dispose() }
+    } finally {
+        $reference.Dispose()
+    }
+}

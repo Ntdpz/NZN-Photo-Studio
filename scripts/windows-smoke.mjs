@@ -15,10 +15,12 @@ const stopTarget = join(root, "cancel");
 const layoutTarget = join(root, "layouts");
 await Promise.all([mkdir(target), mkdir(stopTarget), mkdir(layoutTarget)]);
 const ps = (file, args) => ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", file, ...args];
-const fixture = spawnSync("powershell.exe", ps("scripts/windows-fixtures.ps1", [source]), { encoding: "utf8" });
+const reference = process.env.NZN_REFERENCE_PHOTO;
+const fixtureArgs = reference ? [source, "-ReferencePhoto", resolve(reference)] : [source];
+const fixture = spawnSync("powershell.exe", ps("scripts/windows-fixtures.ps1", fixtureArgs), { encoding: "utf8" });
 assert.equal(fixture.status, 0, fixture.stderr);
 
-function withExif(jpeg) {
+function withExif(jpeg, model = "NZN Test Camera") {
   const ascii = value => Buffer.from(value + "\0", "ascii");
   const numeric = (size, ...values) => {
     const data = Buffer.alloc(size * values.length);
@@ -27,15 +29,17 @@ function withExif(jpeg) {
   };
   const tag = (id, kind, count, data) => ({ id, kind, count, data });
   const textTag = (id, string) => tag(id, 2, ascii(string).length, ascii(string));
-  const first = [textTag(0x10f, "NZN Camera Co"), textTag(0x110, "NZN Test Camera"), tag(0x112, 3, 1, numeric(2, 6))];
+  const fixtureStaging = model === "NZN Test Camera";
+  const first = [textTag(0x10f, "Samsung"), textTag(0x110, model), tag(0x112, 3, 1, numeric(2, fixtureStaging ? 6 : 1))];
   const nextOffset = 8 + 2 + 12 * (first.length + 1) + 4;
   first.push(tag(0x8769, 4, 1, numeric(4, nextOffset)));
   const exif = [
-    tag(0x829a, 5, 1, numeric(4, 1, 250)), tag(0x829d, 5, 1, numeric(4, 28, 10)),
-    tag(0x8827, 3, 1, numeric(2, 400)), textTag(0x9003, "2026:12:18 16:37:42"),
-    tag(0x920a, 5, 1, numeric(4, 50, 1)),
-    textTag(0xa434, "NZN 50mm Prime"),
+    tag(0x829a, 5, 1, numeric(4, 1, fixtureStaging ? 250 : 322)),
+    tag(0x829d, 5, 1, numeric(4, fixtureStaging ? 28 : 24, 10)),
+    tag(0x8827, 3, 1, numeric(2, fixtureStaging ? 400 : 50)), textTag(0x9003, "2026:12:18 16:37:42"),
+    tag(0x920a, 5, 1, numeric(4, fixtureStaging ? 50 : 69, 1)),
   ];
+  if (fixtureStaging) exif.push(textTag(0xa434, "NZN 50mm Prime"));
   const tiff = Buffer.alloc(512);
   tiff.write("II", 0);
   tiff.writeUInt16LE(42, 2);
@@ -238,7 +242,7 @@ try {
     dimensions: document.getElementById("photo-resolution").textContent,
     preview: [document.getElementById("preview-image").naturalWidth, document.getElementById("preview-image").naturalHeight],
   }));
-  assert.deepEqual(data.exif, ["NZN Test Camera", "NZN 50mm Prime", "50 mm", "f/2.8", "1/250 s", "ISO 400", "NZN Camera Co", "2026.12.18 16:37"]);
+  assert.deepEqual(data.exif, ["NZN Test Camera", "NZN 50mm Prime", "50 mm", "f/2.8", "1/250 s", "ISO 400", "Samsung", "2026.12.18 16:37"]);
   assert.match(data.dimensions, /4,000 × 6,000/);
   assert.ok(data.preview[1] > data.preview[0] && Math.max(...data.preview) <= 1280);
   const previous = await evaluate(() => document.getElementById("preview-image").src);
@@ -318,29 +322,59 @@ try {
   await evaluate(set, "credit", "OneLine");
   await evaluate(set, "location", "Bangkok");
   const addedTemplates = {
-    Frames: ["galleryMat", "softPrint", "warmPaper", "film"],
-    EXIF: ["signature", "splitStrip", "studioPrint", "dateCard", "specCards", "paramHeader", "fieldNotes", "ambient", "overlay", "photoCredit"],
-    Covers: ["watermark", "editorial", "verticalTitle", "cornerTitle"],
+    Frames: ["galleryMat", "softPrint", "glassPrint", "warmPaper", "film"],
+    EXIF: ["signature", "splitStrip", "creditStrip", "badgeStrip", "studioPrint", "dateCard", "specCards", "paramHeader", "fieldNotes", "ambient", "overlay", "lowerThird", "insetOverlay", "photoCredit"],
+    Covers: ["watermark", "brandOverlay", "centerStamp", "editorial", "verticalTitle", "cornerTitle"],
     Collage: ["triptych", "monoPair", "diptych"],
   };
-  async function changeTemplate(category, key) {
+  async function withUpdatedPreview(action) {
     const prior = await evaluate(() => document.getElementById("preview-image").src);
-    await evaluate((category, key) => {
-      document.querySelector(`[data-category="${category}"]`).click();
-      const template = document.querySelector(`[data-template="${key}"]`);
-      if (template.hidden) throw Error(`Template is hidden: ${key}`);
-      template.click();
-    }, category, key);
+    await action();
     await wait(() => evaluate(previous => {
       const preview = document.getElementById("preview-image");
       return preview.src !== previous && preview.complete && preview.naturalWidth > 0 && !preview.hidden;
     }, prior));
     assert.equal(await evaluate(() => document.getElementById("preview-error").hidden), true);
   }
+  function changeTemplate(category, key) {
+    return withUpdatedPreview(() => evaluate((category, key) => {
+      document.querySelector(`[data-category="${category}"]`).click();
+      const template = document.querySelector(`[data-template="${key}"]`);
+      if (template.hidden) throw Error(`Template is hidden: ${key}`);
+      template.click();
+    }, category, key));
+  }
   for (const [category, keys] of Object.entries(addedTemplates)) {
     for (const key of keys) await changeTemplate(category, key);
   }
   await changeTemplate("EXIF", "signature");
+  const logoPixels = (color) => {
+    const img = document.getElementById("preview-image");
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, Math.round(canvas.height * 0.945), Math.round(canvas.width * 0.21), Math.floor(canvas.height * 0.05)).data;
+    let count = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      const [r, g, b] = pixels.subarray(index, index + 3);
+      if (color === "blue" ? b > 100 && r < 65 && g < 95 : r > 155 && g < 85 && b < 90) count++;
+    }
+    return count;
+  };
+  assert.ok(await evaluate(logoPixels, "blue") > 50);
+  await withUpdatedPreview(() => evaluate(set, "logo-choice", "hidden", "change"));
+  assert.equal(await evaluate(logoPixels, "blue"), 0);
+  await withUpdatedPreview(() => evaluate(set, "logo-choice", "leica", "change"));
+  assert.ok(await evaluate(logoPixels, "red") > 50);
+  await withUpdatedPreview(async () => {
+    await evaluate(click, "import-logo");
+    await nativeDialog("Choose logo file", png);
+  });
+  assert.equal(await evaluate(() => document.getElementById("logo-choice").value), "custom");
+  assert.match(await evaluate(() => document.getElementById("custom-logo-preview").src), /^data:image\/png;base64,/);
+  await withUpdatedPreview(() => evaluate(set, "logo-choice", "auto", "change"));
   const signatureShot = await cdp("Page.captureScreenshot", { format: "png" });
   await writeFile(join(root, "signature-preview.png"), Buffer.from(signatureShot.data, "base64"));
   await waitForWritten(await openExport(layoutTarget, "jpeg"), 2);
@@ -386,6 +420,59 @@ try {
   const cancelled = await readdir(stopTarget);
   assert.ok(cancelled.length < 8 && cancelled.every(name => !name.endsWith(".tmp")));
   assert.deepEqual(await Promise.all(originals.map(digest)), fingerprints);
+
+  if (reference) {
+    stage = "contact sheet on supplied photograph";
+    const photo = join(source, "Reference.jpg");
+    await writeFile(photo, withExif(await readFile(photo), "Galaxy S25 Ultra"));
+    await evaluate(sendDropEvent, [photo]);
+    await wait(async () => await evaluate(read, "photo-count") === "9");
+    await evaluate(pick, "Reference.jpg");
+    const exampleFrames = [
+      ["EXIF", "signature", "samsung"], ["EXIF", "splitStrip", "sonyAlpha"], ["EXIF", "creditStrip", "nikon"],
+      ["EXIF", "badgeStrip", "sony"], ["Frames", "softPrint", "leica"], ["Frames", "glassPrint", "fujifilm"],
+      ["EXIF", "specCards", "canon"], ["Covers", "brandOverlay", "lumix"], ["Covers", "centerStamp", "dji"],
+      ["EXIF", "dateCard", "hasselblad"], ["EXIF", "fieldNotes", "fujifilm"], ["Covers", "verticalTitle", "hidden"],
+    ];
+    await evaluate(set, "title", "Winter Light");
+    await evaluate(set, "credit", "OneLine");
+    await evaluate(set, "location", "Bangkok");
+    await evaluate(set, "caption", "");
+    if (!await evaluate(() => document.getElementById("show-iso").checked)) {
+      await evaluate(click, "show-iso");
+    }
+    await evaluate(() => {
+      const sheet = document.createElement("canvas");
+      sheet.width = 1440;
+      sheet.height = 1800;
+      const ctx = sheet.getContext("2d");
+      ctx.fillStyle = "#f1f0ea";
+      ctx.fillRect(0, 0, 1440, 1800);
+      ctx.fillStyle = "#263e31";
+      ctx.font = "600 30px Georgia";
+      ctx.fillText("NZN Photo Studio 1.2", 35, 48);
+      window.nznContactSheet = sheet;
+    });
+    for (const [index, [category, key, logo]] of exampleFrames.entries()) {
+      await changeTemplate(category, key);
+      await withUpdatedPreview(() => evaluate(set, "logo-choice", logo, "change"));
+      await evaluate(index => {
+        const ctx = window.nznContactSheet.getContext("2d");
+        const img = document.getElementById("preview-image");
+        const x = 35 + (index % 3) * 464;
+        const y = 74 + Math.floor(index / 3) * 426;
+        const scale = Math.min(430 / img.naturalWidth, 386 / img.naturalHeight);
+        ctx.fillStyle = "#e0e2d9";
+        ctx.fillRect(x, y, 442, 386);
+        ctx.drawImage(img, x + (442 - img.naturalWidth * scale) / 2, y + (386 - img.naturalHeight * scale) / 2, img.naturalWidth * scale, img.naturalHeight * scale);
+        ctx.fillStyle = "#263e31";
+        ctx.font = "600 19px system-ui";
+        ctx.fillText(document.getElementById("preview-template").textContent, x, y + 412);
+      }, index);
+    }
+    const sheet = await evaluate(() => window.nznContactSheet.toDataURL("image/png").split(",")[1]);
+    await writeFile(join(root, "reference-frames.png"), Buffer.from(sheet, "base64"));
+  }
 
   stage = "preset persistence after relaunch";
   await stop();

@@ -2,7 +2,7 @@ import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { byId, icon } from "./layout";
-import { defaultFrame, exifKeys, templates, type Frame, type Photo, type Preset, type Progress, type Report, type RGB, type Template, type TemplateCategory } from "./model";
+import { defaultFrame, exifKeys, templates, type Frame, type LogoChoice, type Photo, type Preset, type Progress, type Report, type RGB, type Template, type TemplateCategory } from "./model";
 import "./tokens.css";
 import "./studio.css";
 
@@ -261,6 +261,8 @@ function syncFrame() {
   for (const key of ["font", "position"] as const) select(key).value = frame[key];
   for (const key of ["caption", "title", "credit", "location"] as const) input(key).value = frame[key];
   byId("layout-text").hidden = !template.layout || ["polaroid"].includes(frame.template);
+  byId("logo-control").hidden = !template.logo;
+  syncLogo();
   const sidePanel = ["fieldNotes", "editorial"].includes(frame.template);
   select("position").options[0].textContent = sidePanel ? "Right" : "Bottom";
   select("position").options[1].textContent = sidePanel ? "Left" : "Top";
@@ -278,6 +280,32 @@ function syncFrame() {
   byId("preview-template").textContent = template.label;
   setCount();
   schedulePreview();
+}
+
+function syncLogo() {
+  select("logo-choice").value = frame.logoChoice;
+  const thumbnail = byId<HTMLImageElement>("custom-logo-preview");
+  const custom = frame.logoChoice === "custom" ? frame.logo : null;
+  thumbnail.hidden = !custom;
+  if (custom) thumbnail.src = `data:image/png;base64,${custom}`;
+  else thumbnail.removeAttribute("src");
+}
+
+async function chooseLogo() {
+  if (button("import-logo").disabled) return;
+  button("import-logo").disabled = true;
+  try {
+    const path = await open({ title: "Choose logo file", filters: [{ name: "PNG or JPEG logo", extensions: ["png", "jpg", "jpeg"] }] });
+    if (typeof path !== "string") return;
+    frame.logo = await invoke<string>("import_logo", { path });
+    frame.logoChoice = "custom";
+    syncLogo();
+    schedulePreview();
+  } catch (error) {
+    status(errorText(error), true);
+  } finally {
+    button("import-logo").disabled = false;
+  }
 }
 
 function showCategory(next: TemplateCategory) {
@@ -439,6 +467,13 @@ select("font").addEventListener("change", () => {
   frame.font = select("font").value as Frame["font"];
   schedulePreview();
 });
+select("logo-choice").addEventListener("change", () => {
+  frame.logoChoice = select("logo-choice").value as LogoChoice;
+  syncLogo();
+  schedulePreview();
+});
+button("import-logo").disabled = !native;
+button("import-logo").addEventListener("click", () => void chooseLogo());
 select("position").addEventListener("change", () => {
   frame.position = select("position").value as Frame["position"];
   schedulePreview();

@@ -203,6 +203,10 @@ input[type="color"] { width: 25px; height: 24px; padding: 2px; border: 0; backgr
 .exif-toggle { display: flex; align-items: center; font-size: 11px; cursor: pointer; }
 .preset-actions { display: flex; gap: 6px; margin: 7px 0 12px; }
 #preset-form { display: grid; gap: 6px; }
+.logo-control { margin: 12px 0; }
+.logo-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.logo-row button { min-height: 29px; font-size: 11px; padding-inline: 8px; }
+.logo-row img { width: 44px; height: 25px; object-fit: contain; }
 
 .app-footer { display: flex; align-items: center; gap: 12px; padding: 0 20px; border-top: 1px solid var(--line); background: var(--surface); }
 .footer-status { display: flex; align-items: center; flex: 1; min-width: 0; gap: 9px; color: var(--muted); }
