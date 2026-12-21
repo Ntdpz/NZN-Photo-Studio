@@ -1,0 +1,54 @@
+# Testing
+
+## คำสั่ง
+
+```powershell
+npm ci
+npm run check
+npm run tauri -- build --bundles nsis -- --locked
+cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings
+node scripts/windows-smoke.mjs
+```
+
+Smoke test ใช้ Node.js, Windows PowerShell 5.1, WebView2 DevTools Protocol และ UI Automation ของ Windows ตัวทดสอบเปิดไฟล์ Release สร้าง fixture และเขียนภาพทดสอบกับผล JSON ใน `.test-output/windows-*` โปรแกรมใช้ native file และ folder dialogs จริง ส่วนเส้นทาง Drop ใช้ Tauri event จำลองจนถึง Gallery หากตั้ง `$env:NZN_NATIVE_DROP = '1'` สคริปต์จะพยายามลากไฟล์ผ่าน Windows OLE จากหน้าต่างทดสอบและใช้เคอร์เซอร์ชั่วคราว
+
+## สิ่งที่ตรวจ
+
+| การทดสอบ | สิ่งที่ยืนยัน |
+| --- | --- |
+| Native file dialog | เลือก JPEG และ PNG หลายไฟล์และเพิ่มใน Gallery |
+| Tauri drop event จำลอง | ส่งหก path ใน event เดียวและตรวจว่าทุกรูปปรากฏใน Gallery |
+| EXIF + orientation | อ่านค่าครบ 6 ช่อง หมุน JPEG จาก 6,000 × 4,000 เป็น 4,000 × 6,000 และ Preview ลดขนาด |
+| รายการและค่ากรอบ | เลือกทั้งชุด สลับธีม เปลี่ยน Template และแก้ข้อความ EXIF พร้อม Reset |
+| PNG และไฟล์เสีย | เปิด PNG โปร่งใสที่ไม่มี EXIF และแสดงรายละเอียดเมื่อข้าม JPEG เสีย |
+| Preset | บันทึก Apply สลับกรอบ เปิดใหม่แล้วยังมีค่าเดิม และลบได้ |
+| JPEG และ PNG Export | ใช้ native folder dialog ตรวจ JPEG ขนาดเต็มและตรวจ PNG ด้านยาวที่กำหนด |
+| Export ชื่อซ้ำ | ใช้ชื่อที่มีเลขต่อท้ายและตรวจผลลัพธ์เดิมด้วยการเปรียบเทียบไบต์ |
+| Cancel และ UI | สลับธีมระหว่างทำงานได้ ยกเลิกงานแล้วตรวจไฟล์ที่เสร็จและไฟล์ชั่วคราว |
+| ต้นฉบับ | ตรวจ SHA-256 ก่อนและหลัง Export/Cancel |
+| Network | ตรวจ request ที่มาจากหน้า WebView ระหว่าง smoke test |
+
+## วิธีวัดประสิทธิภาพ
+
+วัดบน Windows 11 Pro x64 build 26300, Intel Core Ultra 9 275HX (24 logical processors), RAM 63.4 GiB และ WebView2 159.0.4402.72 ใช้ Release binary ไม่มี dev server ชุด Export มี JPEG 24 MP จำนวน 7 ภาพและ PNG 1200 × 900 จำนวน 1 ภาพ ส่งออก PNG ขนาดเต็มทีละภาพ
+
+Startup วัดตั้งแต่ Node spawn EXE จน DOM พร้อมรับคำสั่งผ่าน CDP สองครั้งโดยใช้โปรไฟล์ WebView2 ของการทดสอบเจาะจง Export wall time วัดจากที่แถบ Progress เปิดจนปิด หลังเลือกโฟลเดอร์ CPU เป็น CPU-seconds จาก sample ก่อนและหลังงาน RAM เป็น working set ที่ sample ได้ของตัวแอป และผลรวม working set ของ process tree ของตัวแอปรวม WebView2 ค่าผลรวมอาจนับ shared pages ซ้ำและรวม overhead ของการวัดผ่าน DevTools
+
+## ผลจริง 21 ธันวาคม 2026
+
+| ตัวชี้วัด | ผล |
+| --- | --- |
+| Startup 2 ครั้ง | 714 และ 560 ms |
+| RAM ขณะเปิดแอปว่าง | แอป 27 MiB, รวม WebView2 395–403 MiB |
+| Export PNG 8 รูป | 2.609 วินาที |
+| CPU ระหว่าง Export | แอป 2.48 CPU-seconds, รวม WebView2 2.52 CPU-seconds |
+| RAM สูงสุดที่ sample ได้ขณะ Export | แอป 250 MiB, รวม WebView2 699 MiB |
+| Cancel | จบภายใน 290 ms ในการรันครั้งนี้ ไม่มีไฟล์ผลลัพธ์หรือไฟล์ชั่วคราวในโฟลเดอร์ Cancel |
+| ขนาด | EXE 11.37 MiB, ตัวติดตั้ง NSIS 2.81 MiB |
+
+ผลทดสอบไฟล์ EXIF ที่หมุนเป็นแนวตั้งได้ Preview 807 × 1261 px และ JPEG ขนาดเต็มพร้อมกรอบ 4400 × 7033 px ชุดทดสอบตรวจ SHA-256 ของต้นฉบับผ่านทั้งหมด และพบ 0 request ไปยังโฮสต์ภายนอกจากหน้า WebView ระหว่าง smoke test
+
+## ขอบเขตการยืนยัน
+
+ทดสอบ Release binary บน Windows x64 และสร้าง NSIS installer ได้ การลากผ่าน Windows OLE ยังยืนยันไม่ได้ เนื่องจากหน้าต่างแหล่งลากในการทดสอบถูกหน้าต่างอื่นบัง macOS และ Linux มีคำสั่ง build สำหรับเครื่องของแต่ละระบบ การรันบนสองระบบและขั้นตอนติดตั้งด้วยตัว installer ยังไม่มีผลทดสอบในรอบนี้ การตรวจ network ครอบคลุม request จาก WebView ของแอป ส่วนการสื่อสารพื้นหลังของ WebView2 runtime อยู่นอกขอบเขตการวัด

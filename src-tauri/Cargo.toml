@@ -1,0 +1,26 @@
+[package]
+name = "nzn-photo-studio"
+version = "1.0.0"
+description = "Offline photo framing and EXIF studio"
+edition = "2024"
+rust-version = "1.94"
+default-run = "nzn-photo-studio"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+kamadak-exif = "0.6"
+ab_glyph = "0.2"
+rustybuzz = "0.20"
+base64 = "0.22"
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+strip = true

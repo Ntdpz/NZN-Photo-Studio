@@ -1,0 +1,388 @@
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFile, writeFile, mkdir, mkdtemp, readdir, copyFile } from "node:fs/promises";
+import { basename, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const exe = resolve(process.argv[2] ?? "src-tauri/target/release/nzn-photo-studio.exe");
+const base = resolve(".test-output");
+await mkdir(base, { recursive: true });
+const root = await mkdtemp(join(base, "windows-"));
+const source = join(root, "input");
+const target = join(root, "export");
+const stopTarget = join(root, "cancel");
+await Promise.all([mkdir(target), mkdir(stopTarget)]);
+const ps = (file, args) => ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", file, ...args];
+const fixture = spawnSync("powershell.exe", ps("scripts/windows-fixtures.ps1", [source]), { encoding: "utf8" });
+assert.equal(fixture.status, 0, fixture.stderr);
+
+function withExif(jpeg) {
+  const ascii = value => Buffer.from(value + "\0", "ascii");
+  const numeric = (size, ...values) => {
+    const data = Buffer.alloc(size * values.length);
+    values.forEach((value, index) => data.writeUIntLE(value, index * size, size));
+    return data;
+  };
+  const tag = (id, kind, count, data) => ({ id, kind, count, data });
+  const textTag = (id, string) => tag(id, 2, ascii(string).length, ascii(string));
+  const first = [textTag(0x110, "NZN Test Camera"), tag(0x112, 3, 1, numeric(2, 6))];
+  const nextOffset = 8 + 2 + 12 * (first.length + 1) + 4;
+  first.push(tag(0x8769, 4, 1, numeric(4, nextOffset)));
+  const exif = [
+    tag(0x829a, 5, 1, numeric(4, 1, 250)), tag(0x829d, 5, 1, numeric(4, 28, 10)),
+    tag(0x8827, 3, 1, numeric(2, 400)), tag(0x920a, 5, 1, numeric(4, 50, 1)),
+    textTag(0xa434, "NZN 50mm Prime"),
+  ];
+  const tiff = Buffer.alloc(512);
+  tiff.write("II", 0);
+  tiff.writeUInt16LE(42, 2);
+  tiff.writeUInt32LE(8, 4);
+  let payload = nextOffset + 2 + 12 * exif.length + 4;
+  for (const [offset, tags] of [[8, first], [nextOffset, exif]]) {
+    tiff.writeUInt16LE(tags.length, offset);
+    tags.forEach(({ id, kind, count, data }, index) => {
+      const entry = offset + 2 + 12 * index;
+      tiff.writeUInt16LE(id, entry);
+      tiff.writeUInt16LE(kind, entry + 2);
+      tiff.writeUInt32LE(count, entry + 4);
+      if (data.length <= 4) data.copy(tiff, entry + 8);
+      else {
+        tiff.writeUInt32LE(payload, entry + 8);
+        data.copy(tiff, payload);
+        payload += data.length;
+      }
+    });
+  }
+  const header = Buffer.from([0xff, 0xe1, 0, 0]);
+  header.writeUInt16BE(payload + 8, 2);
+  return Buffer.concat([jpeg.subarray(0, 2), header, Buffer.from("Exif\0\0"), tiff.subarray(0, payload), jpeg.subarray(2)]);
+}
+
+const landscape = join(source, "Landscape A.jpg");
+const rotated = join(source, "Rotated photo.jpg");
+const png = join(source, "Transparent.png");
+const broken = join(source, "Broken.jpg");
+await writeFile(rotated, withExif(await readFile(landscape)));
+const copies = Array.from({ length: 6 }, (_, i) => join(source, `Batch ${i + 1}.jpg`));
+await Promise.all(copies.map(path => copyFile(landscape, path)));
+const originals = [landscape, rotated, png, broken, ...copies];
+const digest = async path => createHash("sha256").update(await readFile(path)).digest("hex");
+const fingerprints = await Promise.all(originals.map(digest));
+const port = Number(process.env.NZN_CDP_PORT ?? 19287);
+
+let app;
+let socket;
+let sampler;
+let samples = [];
+let stage = "startup";
+let activeEvaluate;
+let presetSaved = false;
+const consoleErrors = [];
+const externalRequests = [];
+const presetName = `E2E ${basename(root)}`;
+
+async function wait(check, timeout = 12_000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    const result = await check();
+    if (result) return result;
+    await sleep(30);
+  }
+  throw new Error(`Timed out during ${stage}`);
+}
+
+async function start() {
+  const began = performance.now();
+  app = spawn(exe, [], {
+    env: {
+      ...process.env,
+      WEBVIEW2_USER_DATA_FOLDER: join(root, "webview"),
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
+    },
+    stdio: "ignore",
+  });
+  const endpoint = await wait(async () => {
+    try {
+      const response = await fetch(`http://localhost:${port}/json/list`, { signal: AbortSignal.timeout(500) });
+      return (await response.json()).find(target => target.type === "page")?.webSocketDebuggerUrl;
+    } catch { return null; }
+  }, 25_000);
+  socket = new WebSocket(endpoint);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  let id = 0;
+  const pending = new Map();
+  socket.onmessage = ({ data }) => {
+    const reply = JSON.parse(data);
+    if (reply.method === "Runtime.exceptionThrown") consoleErrors.push(reply.params.exceptionDetails);
+    if (reply.method === "Network.requestWillBeSent") {
+      const url = new URL(reply.params.request.url);
+      if (["http:", "https:"].includes(url.protocol) && !["tauri.localhost", "ipc.localhost", "localhost"].includes(url.hostname)) {
+        externalRequests.push(url.href);
+      }
+    }
+    const complete = pending.get(reply.id);
+    if (complete) {
+      pending.delete(reply.id);
+      if (reply.error) complete.reject(new Error(reply.error.message));
+      else complete.resolve(reply.result);
+    }
+  };
+  const cdp = (method, params = {}) => new Promise((resolve, reject) => {
+    pending.set(++id, { resolve, reject });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  const evaluate = async (fn, ...args) => {
+    const response = await cdp("Runtime.evaluate", {
+      expression: `(${fn.toString()})(...${JSON.stringify(args)})`,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (response.exceptionDetails) {
+      throw new Error(response.exceptionDetails.exception?.description ?? response.exceptionDetails.text);
+    }
+    return response.result.value;
+  };
+  await Promise.all([cdp("Runtime.enable"), cdp("Network.enable")]);
+  await wait(() => evaluate(() => document.readyState === "complete" && document.getElementById("import")?.disabled === false));
+  activeEvaluate = evaluate;
+  return { cdp, evaluate, startupMs: Math.round(performance.now() - began) };
+}
+
+function startSampler() {
+  samples = [];
+  sampler = spawn("powershell.exe", ps("scripts/windows-sample.ps1", [String(app.pid)]), { stdio: ["ignore", "pipe", "inherit"] });
+  let line = "";
+  sampler.stdout.on("data", chunk => {
+    const parts = (line + chunk).split(/\r?\n/);
+    line = parts.pop();
+    for (const part of parts) if (part.startsWith("{")) samples.push(JSON.parse(part));
+  });
+}
+
+async function stop() {
+  activeEvaluate = undefined;
+  socket?.close();
+  sampler?.kill();
+  if (!app || app.exitCode !== null) return;
+  const exit = new Promise(resolve => app.once("exit", resolve));
+  app.kill();
+  await exit;
+}
+
+function findJpegDimensions(data) {
+  for (let offset = 2; offset < data.length;) {
+    const marker = data[offset + 1];
+    if ([0xc0, 0xc1, 0xc2].includes(marker)) {
+      return [data.readUInt16BE(offset + 7), data.readUInt16BE(offset + 5)];
+    }
+    offset += 2 + data.readUInt16BE(offset + 2);
+  }
+  throw new Error("Missing JPEG frame");
+}
+
+function nativeDialog(title, path) {
+  return new Promise((resolve, reject) => {
+    const automation = spawn("powershell.exe", ps("scripts/windows-dialog.ps1", [title, path]), { stdio: ["ignore", "inherit", "inherit"], windowsHide: true });
+    automation.on("exit", code => code === 0 ? resolve() : reject(new Error(`Native dialog automation exit ${code}`)));
+  });
+}
+
+function nativeDrop(paths) {
+  return new Promise((resolve, reject) => {
+    const encoded = Buffer.from(JSON.stringify(paths)).toString("base64");
+    const automation = spawn("powershell.exe", ps("scripts/windows-drop.ps1", ["-AppProcessId", String(app.pid), "-PathsBase64", encoded]), {
+      stdio: ["ignore", "inherit", "inherit"], windowsHide: true,
+    });
+    automation.on("exit", code => code === 0 ? resolve() : reject(new Error(`Native drag automation exit ${code}`)));
+  });
+}
+
+const read = id => document.getElementById(id)?.textContent;
+const click = id => document.getElementById(id).click();
+const set = (id, value, event = "input") => {
+  const node = document.getElementById(id);
+  node.value = value;
+  node.dispatchEvent(new Event(event, { bubbles: true }));
+};
+const pick = name => [...document.querySelectorAll(".photo-pick")].find(row => row.querySelector("strong").textContent === name).click();
+const sendDropEvent = paths => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", {
+  event: "tauri://drag-drop", payload: { paths, position: { x: 430, y: 300 } },
+});
+
+try {
+  const first = await start();
+  const { cdp, evaluate } = first;
+  startSampler();
+  await wait(() => samples.length >= 4);
+  const idle = samples.slice(-3);
+  stage = "native file dialog";
+  await evaluate(click, "import");
+  try {
+    await nativeDialog("Import photos", [rotated, png].map(path => `"${path}"`).join(" "));
+  } catch (error) {
+    console.error("Studio status:", await evaluate(read, "status"));
+    throw error;
+  }
+  await wait(async () => await evaluate(read, "photo-count") === "2");
+
+  stage = "EXIF, orientation, preview and corrupt file";
+  await evaluate(sendDropEvent, [broken]);
+  await wait(async () => (await evaluate(read, "status")) === "Imported 0 · 1 skipped");
+  await evaluate(pick, basename(rotated));
+  await wait(() => evaluate(() => document.getElementById("preview-image").naturalWidth > 0 && !document.getElementById("preview-image").hidden));
+  const data = await evaluate(() => ({
+    exif: [...document.querySelectorAll(".exif-row input[type=text]")].map(field => field.value),
+    dimensions: document.getElementById("photo-resolution").textContent,
+    preview: [document.getElementById("preview-image").naturalWidth, document.getElementById("preview-image").naturalHeight],
+  }));
+  assert.deepEqual(data.exif, ["NZN Test Camera", "NZN 50mm Prime", "50 mm", "f/2.8", "1/250 s", "ISO 400"]);
+  assert.match(data.dimensions, /4,000 × 6,000/);
+  assert.ok(data.preview[1] > data.preview[0] && Math.max(...data.preview) <= 1280);
+  const previous = await evaluate(() => document.getElementById("preview-image").src);
+  await evaluate(() => document.querySelector('[data-template="polaroid"]').click());
+  await evaluate(set, "caption", "กรุงเทพฯ / Evening light");
+  await evaluate(set, "font", "serif", "change");
+  await evaluate(set, "position", "top", "change");
+  await evaluate(set, "exif-camera", "Custom Camera");
+  await evaluate(click, "show-iso");
+  await wait(async () => await evaluate(() => document.getElementById("preview-image").src) !== previous);
+  await evaluate(click, "reset-exif");
+  assert.equal(await evaluate(() => document.getElementById("exif-camera").value), "NZN Test Camera");
+  await evaluate(pick, basename(png));
+  assert.deepEqual(await evaluate(() => [...document.querySelectorAll(".exif-row input[type=text]")].map(field => field.value)), Array(6).fill(""));
+  await evaluate(pick, basename(rotated));
+
+  stage = "presets, gallery selection and themes";
+  await evaluate(set, "preset-name", presetName);
+  await evaluate(() => document.getElementById("preset-form").requestSubmit());
+  await wait(async () => await evaluate(() => document.getElementById("presets").value) === presetName);
+  presetSaved = true;
+  await evaluate(() => document.querySelector('[data-template="black"]').click());
+  assert.equal(await evaluate(read, "preview-template"), "Minimal Black");
+  await evaluate(click, "load-preset");
+  assert.equal(await evaluate(read, "preview-template"), "Polaroid");
+  await evaluate(() => document.querySelector('[data-template="custom"]').click());
+  assert.equal(await evaluate(read, "preview-template"), "Custom Frame");
+  await evaluate(click, "load-preset");
+  await evaluate(click, "select-all");
+  assert.equal(await evaluate(read, "selection-count"), "0 selected");
+  await evaluate(click, "select-all");
+  assert.equal(await evaluate(read, "selection-count"), "2 selected");
+  const theme = await evaluate(() => document.documentElement.dataset.theme);
+  await evaluate(click, "theme");
+  assert.notEqual(await evaluate(() => document.documentElement.dataset.theme), theme);
+  await wait(() => evaluate(() => document.getElementById("stage").getAttribute("aria-busy") === "false"));
+  const shot = await cdp("Page.captureScreenshot", { format: "png" });
+  await writeFile(join(root, "preview.png"), Buffer.from(shot.data, "base64"));
+
+  stage = "full resolution JPEG batch export";
+  await evaluate(() => {
+    const bar = document.getElementById("progress");
+    window.nznSmokeTimeline = [];
+    new MutationObserver(() => {
+      window.nznSmokeTimeline.push({ at: Date.now(), running: !bar.hidden });
+    }).observe(bar, { attributes: true, attributeFilter: ["hidden"] });
+  });
+  async function openExport(directory, format, longest = null) {
+    const sequence = await evaluate(() => window.nznSmokeTimeline.length);
+    await evaluate(click, "export");
+    await evaluate(set, "format", format, "change");
+    await evaluate(set, "resolution", longest === null ? "" : "custom", "change");
+    if (longest !== null) await evaluate(set, "edge", String(longest));
+    await evaluate(() => document.getElementById("export-form").requestSubmit());
+    await nativeDialog("Choose export folder", directory);
+    await wait(() => evaluate(offset => window.nznSmokeTimeline.length > offset, sequence));
+    return sequence;
+  }
+  async function waitForWritten(sequence, count) {
+    await wait(() => evaluate(offset => window.nznSmokeTimeline.length >= offset + 2, sequence), 45_000);
+    assert.equal(await evaluate(read, "status"), `${count} exported · 0 failed`);
+    return evaluate(offset => window.nznSmokeTimeline.slice(offset, offset + 2), sequence);
+  }
+  await waitForWritten(await openExport(target, "jpeg"), 2);
+  const full = await readFile(join(target, "Rotated photo-framed.jpg"));
+  const fullSize = findJpegDimensions(full);
+  assert.ok(fullSize[0] > 4000 && fullSize[1] > 6000);
+
+  stage = "custom edge PNG batch export";
+  await waitForWritten(await openExport(target, "png", 721), 2);
+  const resized = await readFile(join(target, "Transparent-framed.png"));
+  assert.deepEqual([...resized.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(Math.max(resized.readUInt32BE(16), resized.readUInt32BE(20)), 721);
+
+  const nativeDrag = process.env.NZN_NATIVE_DROP === "1";
+  stage = nativeDrag ? "native multi-file drag and drop" : "Tauri multi-file drop event";
+  if (nativeDrag) await nativeDrop(copies);
+  else await evaluate(sendDropEvent, copies);
+  await wait(async () => await evaluate(read, "photo-count") === "8");
+  stage = "batch performance and collision protection";
+  const beforeRun = Date.now();
+  const [{ at: runningAt }, { at: ended }] = await waitForWritten(await openExport(target, "png"), 8);
+  await wait(() => samples.at(-1)?.time > ended);
+  const baseline = samples.findLast(sample => sample.time <= runningAt);
+  const after = samples.at(-1);
+  const jobSamples = samples.filter(sample => sample.time >= runningAt && sample.time <= after.time);
+  assert.ok(jobSamples.length > 3);
+  assert.ok((await readdir(target)).includes("Transparent-framed-2.png"));
+  assert.deepEqual(await readFile(join(target, "Transparent-framed.png")), resized);
+
+  stage = "cancel a running batch";
+  await openExport(stopTarget, "png");
+  await wait(() => evaluate(() => {
+    const cancel = document.getElementById("cancel");
+    return !cancel.hidden && !cancel.disabled;
+  }));
+  const runningTheme = await evaluate(() => document.documentElement.dataset.theme);
+  await evaluate(click, "theme");
+  assert.notEqual(await evaluate(() => document.documentElement.dataset.theme), runningTheme);
+  const cancelStarted = Date.now();
+  await evaluate(click, "cancel");
+  await wait(async () => (await evaluate(read, "status")).startsWith("Cancelled"), 15_000);
+  const cancelMs = Date.now() - cancelStarted;
+  const cancelled = await readdir(stopTarget);
+  assert.ok(cancelled.length < 8 && cancelled.every(name => !name.endsWith(".tmp")));
+  assert.deepEqual(await Promise.all(originals.map(digest)), fingerprints);
+
+  stage = "preset persistence after relaunch";
+  await stop();
+  const second = await start();
+  await wait(() => second.evaluate(name => [...document.getElementById("presets").options].some(option => option.value === name), presetName));
+  await second.evaluate(set, "presets", presetName, "change");
+  await second.evaluate(click, "load-preset");
+  assert.equal(await second.evaluate(read, "preview-template"), "Polaroid");
+  await second.evaluate(click, "remove-preset");
+  await wait(() => second.evaluate(() => document.getElementById("status").textContent === "Preset deleted"));
+  presetSaved = false;
+  assert.deepEqual(consoleErrors, []);
+  assert.deepEqual(externalRequests, []);
+  const stats = {
+    folder: root,
+    startupMs: [first.startupMs, second.startupMs],
+    idle,
+    fullJpegDimensions: fullSize,
+    previewDimensions: data.preview,
+    nativeDrag,
+    exportWallMs: ended - runningAt,
+    exportPlusDialogMs: ended - beforeRun,
+    cpuSeconds: +(after.cpu - baseline.cpu).toFixed(2),
+    appCpuSeconds: +(after.appCpu - baseline.appCpu).toFixed(2),
+    peakWorkingMiB: Math.max(...jobSamples.map(sample => sample.treeWorkingMiB)),
+    peakAppWorkingMiB: Math.max(...jobSamples.map(sample => sample.appWorkingMiB)),
+    completedFiles: 8,
+    cancelMs,
+    cancelledFiles: cancelled.length,
+    externalRequests,
+  };
+  await writeFile(join(root, "results.json"), JSON.stringify(stats, null, 2));
+  console.log(JSON.stringify(stats, null, 2));
+} catch (error) {
+  console.error(`Failed at ${stage} (${root})`, consoleErrors);
+  throw error;
+} finally {
+  if (presetSaved && activeEvaluate) {
+    await activeEvaluate(name => window.__TAURI_INTERNALS__.invoke("remove_preset", { name }), presetName)
+      .catch(error => console.error("Test preset cleanup:", error.message));
+  }
+  await stop();
+}

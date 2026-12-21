@@ -1,0 +1,145 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Typeface {
+    #[default]
+    Sans,
+    Serif,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Alignment {
+    Left,
+    #[default]
+    Center,
+    Right,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Position {
+    Top,
+    #[default]
+    Bottom,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Template {
+    #[default]
+    White,
+    Black,
+    Polaroid,
+    Custom,
+}
+
+#[derive(Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ExifText {
+    pub camera: String,
+    pub lens: String,
+    pub focal: String,
+    pub aperture: String,
+    pub shutter: String,
+    pub iso: String,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Visibility {
+    pub camera: bool,
+    pub lens: bool,
+    pub focal: bool,
+    pub aperture: bool,
+    pub shutter: bool,
+    pub iso: bool,
+}
+
+impl Default for Visibility {
+    fn default() -> Self {
+        Self {
+            camera: true,
+            lens: true,
+            focal: true,
+            aperture: true,
+            shutter: true,
+            iso: true,
+        }
+    }
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Frame {
+    pub template: Template,
+    pub border: u8,
+    pub size: u8,
+    pub background: [u8; 3],
+    pub foreground: [u8; 3],
+    pub font: Typeface,
+    pub position: Position,
+    pub align: Alignment,
+    pub visible: Visibility,
+    pub caption: String,
+}
+
+impl Default for Frame {
+    fn default() -> Self {
+        Self {
+            template: Template::White,
+            border: 4,
+            size: 3,
+            background: [255; 3],
+            foreground: [31, 35, 31],
+            font: Typeface::Sans,
+            position: Position::Bottom,
+            align: Alignment::Center,
+            visible: Visibility::default(),
+            caption: String::new(),
+        }
+    }
+}
+
+impl Frame {
+    pub fn validate(&self) -> Result<(), String> {
+        if !(1..=20).contains(&self.border) || !(1..=8).contains(&self.size) {
+            return Err("Frame width or text size is out of range.".into());
+        }
+        if self.caption.chars().count() > 160 {
+            return Err("Caption must be at most 160 characters.".into());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Format {
+    Jpeg,
+    Png,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Output {
+    pub format: Format,
+    pub quality: u8,
+    pub max_edge: Option<u32>,
+}
+
+impl Output {
+    pub fn validate(self) -> Result<(), String> {
+        if !(1..=100).contains(&self.quality) {
+            return Err("JPEG quality must be between 1 and 100.".into());
+        }
+        if self
+            .max_edge
+            .is_some_and(|edge| !(64..=20_000).contains(&edge))
+        {
+            return Err("Longest edge must be between 64 and 20,000 pixels.".into());
+        }
+        Ok(())
+    }
+}
