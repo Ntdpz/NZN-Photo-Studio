@@ -66,3 +66,11 @@ Windows x64 Release ผ่าน smoke test ของกรอบอ้างอ
 ตั้ง `NZN_REFERENCE_PHOTO` เป็น path ของ `27312.jpg` ก่อนรัน smoke test เพื่อสร้างภาพเทียบ **reference-frames.png** จาก Preview ของแอป ภาพต้นฉบับจะถูกอ่านเพียงอย่างเดียว สคริปต์ทำสำเนาสำหรับทดสอบโดยตัดแถบกรอบเดิมออกจากสำเนา
 
 ส่งออก PNG ขนาดเต็ม 8 รูปใน 2.496 วินาที ใช้ 2.55 CPU-seconds ในตัวแอป ตัวแอปมี peak working set 232 MiB ส่วนผลรวม process tree หลังเปิด Preview 28 แบบคือ 1129 MiB การติดตั้งผ่าน NSIS ยังไม่ได้รันในรอบนี้
+
+## ตรวจโลโก้ NZN ใน 1.2.1
+
+ตรวจ [ตรานกฮูก PNG พื้นโปร่งใส](images/nzn-owl-mark-transparent.png) ขนาด 1,254 × 1,254 px ทั้งสี่มุมมีค่า alpha 0 ส่วนสีดำภายในตรายังคงทึบ ตรวจ Windows x64 Release ด้วย `node scripts/windows-smoke.mjs` ผ่าน รวมการอ่าน alpha 0 จากรูปขนาด 128 × 128 px ที่โหลดในหัวหน้าต่างจริง
+
+ตรวจไอคอนที่ฝังใน Portable EXE และตัวติดตั้ง NSIS ทั้งสองไฟล์มีสีม่วงและมุมโปร่งใส ขั้นตอนติดตั้งยังไม่ได้รัน การ build ฝั่งเว็บผ่านคำสั่ง Tauri, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่าน
+
+ตรวจ README บน Windows x64 โดยเทียบรุ่น 1.2.1 กับ Tauri config เทียบภาพหน้าจอกับผล smoke test และยืนยันว่าลิงก์ดาวน์โหลดระบุไฟล์ที่มีอยู่ใน GitHub Release v1.2.0

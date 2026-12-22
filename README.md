@@ -1,8 +1,12 @@
 # NZN Photo Studio V1
 
-NZN Photo Studio is an offline desktop app for framing photos, making collages, and printing camera settings on images. Version **1.2.0** includes **32 templates**, **10 camera logos**, and batch JPEG and PNG export. Image processing runs on your computer, with source files opened read-only.
+NZN Photo Studio is an offline desktop app for framing photos, making collages, and printing camera settings on images. It includes **32 templates**, **10 camera logos**, and batch JPEG and PNG export. Image processing runs on your computer, with source files opened read-only.
+
+Version **1.2.1** adds the transparent, text-free NZN owl to the app header and the Windows app, installer, and uninstaller icons. [Owl logo PNG](docs/images/nzn-owl-mark-transparent.png) · [Changelog](CHANGELOG.md)
 
 ## Download for Windows
+
+The published GitHub release is **v1.2.0**.
 
 | Windows x64 download | Size | How to run |
 | --- | ---: | --- |
@@ -11,11 +15,13 @@ NZN Photo Studio is an offline desktop app for framing photos, making collages, 
 
 Both builds require Microsoft Edge WebView2 Runtime already installed on the computer. Downloads from this private repository require GitHub access to the project. [Release notes](https://github.com/Ntdpz/nzn-photo-studio/releases/tag/v1.2.0) · [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
 
+To get **v1.2.1** with the owl logo, build the current source using the Windows command in [Develop and build](#develop-and-build). Open `src-tauri/target/release/nzn-photo-studio.exe` or run `NZN Photo Studio V1_1.2.1_x64-setup.exe` from `src-tauri/target/release/bundle/nsis/`.
+
 ## Screenshot
 
-![NZN Photo Studio on Windows with the photo gallery, a live Signature Strip preview, and frame settings](docs/images/nzn-photo-studio-windows.png)
+![NZN Photo Studio 1.2.1 on Windows with the purple owl in the app header and a live Signature Strip preview](docs/images/nzn-photo-studio-windows.png)
 
-*The Windows app showing a Signature Strip preview with a sample image and a camera logo selected from EXIF.*
+*The v1.2.1 Windows app with the new owl in its header and a Signature Strip preview showing a camera logo selected from EXIF.*
 
 ## Quick start
 
@@ -109,7 +115,7 @@ cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warni
 
 After building the Windows release, run `node scripts/windows-smoke.mjs`. The script writes results to `.test-output/windows-*/results.json`.
 
-The v1.2.0 Windows x64 release executable passed smoke tests for 28 reference layouts, logo selection and import, JPEG and PNG exports, preset persistence, export cancellation, and source-file SHA-256 checks. NSIS installation, native Windows OLE drag-and-drop, and macOS and Linux execution remain unverified. [Test instructions and measurements](docs/testing.md)
+The v1.2.1 Windows x64 executable passed smoke tests for 28 reference layouts, logo selection and import, JPEG and PNG exports, preset persistence, export cancellation, and source-file SHA-256 checks. The test also verified that the owl image loaded with a transparent background in the app header. The owl icons were checked in both the Portable EXE and the NSIS installer. NSIS installation, native Windows OLE drag-and-drop, and macOS and Linux execution remain unverified. [Test instructions and measurements](docs/testing.md)
 
 ## Troubleshooting
 
@@ -123,6 +129,6 @@ The v1.2.0 Windows x64 release executable passed smoke tests for 28 reference la
 
 ## Documentation and credits
 
-[Requirements and limits](docs/requirements.md) · [UI design](DESIGN.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+[Requirements and limits](docs/requirements.md) · [UI design](DESIGN.md) · [Roadmap](ROADMAP.md)
 
 The frame typefaces are distributed under the SIL Open Font License. [Noto Sans Thai](https://github.com/google/fonts/tree/main/ofl/notosansthai) · [Noto Serif Thai](https://github.com/google/fonts/tree/main/ofl/notoserifthai)

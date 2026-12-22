@@ -151,6 +151,15 @@ async function start() {
   };
   await Promise.all([cdp("Runtime.enable"), cdp("Network.enable")]);
   await wait(() => evaluate(() => document.readyState === "complete" && document.getElementById("import")?.disabled === false));
+  assert.deepEqual(await evaluate(() => {
+    const logo = document.querySelector("img.brand-icon");
+    const canvas = document.createElement("canvas");
+    canvas.width = logo.naturalWidth;
+    canvas.height = logo.naturalHeight;
+    const context = canvas.getContext("2d");
+    context.drawImage(logo, 0, 0);
+    return [canvas.width, context.getImageData(0, 0, 1, 1).data[3]];
+  }), [128, 0]);
   activeEvaluate = evaluate;
   return { cdp, evaluate, startupMs: Math.round(performance.now() - began) };
 }
