@@ -74,3 +74,5 @@ Windows x64 Release ผ่าน smoke test ของกรอบอ้างอ
 ตรวจไอคอนที่ฝังใน Portable EXE และตัวติดตั้ง NSIS ทั้งสองไฟล์มีสีม่วงและมุมโปร่งใส ขั้นตอนติดตั้งยังไม่ได้รัน การ build ฝั่งเว็บผ่านคำสั่ง Tauri, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่าน
 
 ตรวจ README บน Windows x64 โดยเทียบรุ่น 1.2.1 กับ Tauri config เทียบภาพหน้าจอกับผล smoke test และยืนยันว่าลิงก์ดาวน์โหลดระบุไฟล์ที่มีอยู่ใน GitHub Release v1.2.0
+
+หลังเพิ่มไฟล์ MIT License และประกาศสิทธิ์ของทรัพยากรใน README ตรวจบน Windows x64 ด้วย `npm run build`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่าน

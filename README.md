@@ -13,7 +13,7 @@ The published GitHub release is **v1.2.0**.
 | [Installer](https://github.com/Ntdpz/nzn-photo-studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-setup.exe) | 3.03 MiB | Run the NSIS setup wizard. |
 | [Portable EXE](https://github.com/Ntdpz/nzn-photo-studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-portable.exe) | 11.99 MiB | Open the EXE directly. |
 
-Both builds require Microsoft Edge WebView2 Runtime already installed on the computer. Downloads from this private repository require GitHub access to the project. [Release notes](https://github.com/Ntdpz/nzn-photo-studio/releases/tag/v1.2.0) · [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
+Both builds require Microsoft Edge WebView2 Runtime already installed on the computer. While the repository is private, sign in with a GitHub account that has access to download the files. [Release notes](https://github.com/Ntdpz/nzn-photo-studio/releases/tag/v1.2.0) · [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
 
 To get **v1.2.1** with the owl logo, build the current source using the Windows command in [Develop and build](#develop-and-build). Open `src-tauri/target/release/nzn-photo-studio.exe` or run `NZN Photo Studio V1_1.2.1_x64-setup.exe` from `src-tauri/target/release/bundle/nsis/`.
 
@@ -127,8 +127,14 @@ The v1.2.1 Windows x64 executable passed smoke tests for 28 reference layouts, l
 | Export reports that the output is too large | Choose a smaller **Longest edge** so the frame or collage fits within the output limit. |
 | The preset file cannot be read | Back up `presets.json` before inspecting it. The app preserves the original file when it cannot read it. |
 
-## Documentation and credits
+## Documentation
 
 [Requirements and limits](docs/requirements.md) · [UI design](DESIGN.md) · [Roadmap](ROADMAP.md)
 
-The frame typefaces are distributed under the SIL Open Font License. [Noto Sans Thai](https://github.com/google/fonts/tree/main/ofl/notosansthai) · [Noto Serif Thai](https://github.com/google/fonts/tree/main/ofl/notoserifthai)
+## License
+
+The original project source code and documentation are released under the [MIT License](LICENSE). The NZN name and owl mark are project branding. The license grants no trademark rights.
+
+Bundled typefaces are distributed under their own SIL Open Font License notices. [Noto Sans Thai](src-tauri/assets/OFL-Sans.txt) · [Noto Serif Thai](src-tauri/assets/OFL-Serif.txt)
+
+Bundled camera logos have separate provenance and terms. [Camera logo sources and notices](src-tauri/assets/brands/SOURCES.md)
