@@ -10,10 +10,10 @@ The published GitHub release is **v1.2.0**.
 
 | Windows x64 download | Size | How to run |
 | --- | ---: | --- |
-| [Installer](https://github.com/Ntdpz/nzn-photo-studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-setup.exe) | 3.03 MiB | Run the NSIS setup wizard. |
-| [Portable EXE](https://github.com/Ntdpz/nzn-photo-studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-portable.exe) | 11.99 MiB | Open the EXE directly. |
+| [Installer](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-setup.exe) | 3.03 MiB | Run the NSIS setup wizard. |
+| [Portable EXE](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-portable.exe) | 11.99 MiB | Open the EXE directly. |
 
-Both builds require Microsoft Edge WebView2 Runtime already installed on the computer. While the repository is private, sign in with a GitHub account that has access to download the files. [Release notes](https://github.com/Ntdpz/nzn-photo-studio/releases/tag/v1.2.0) · [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
+Both builds require Microsoft Edge WebView2 Runtime already installed on the computer. [Release notes](https://github.com/Ntdpz/NZN-Photo-Studio/releases/tag/v1.2.0) · [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
 
 To get **v1.2.2** with the purple themes, build the current source using the Windows command in [Develop and build](#develop-and-build). Open `src-tauri/target/release/nzn-photo-studio.exe` or run `NZN Photo Studio_1.2.2_x64-setup.exe` from `src-tauri/target/release/bundle/nsis/`.
 
