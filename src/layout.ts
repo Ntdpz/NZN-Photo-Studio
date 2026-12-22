@@ -25,7 +25,7 @@ document.body.innerHTML = `
 <header class="app-header">
   <div class="identity">
     <img class="brand-icon" src="${owlMark}" alt="" width="44" height="44">
-    <div><h1>NZN Photo Studio <span>V1</span></h1><p>Photo framing & EXIF</p></div>
+    <div><h1>NZN Photo Studio</h1><p>Photo framing & EXIF</p></div>
   </div>
   <div class="header-actions">
     <button id="theme" type="button" class="icon-button" aria-label="Toggle color theme"></button>

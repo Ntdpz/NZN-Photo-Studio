@@ -151,6 +151,8 @@ async function start() {
   };
   await Promise.all([cdp("Runtime.enable"), cdp("Network.enable")]);
   await wait(() => evaluate(() => document.readyState === "complete" && document.getElementById("import")?.disabled === false));
+  assert.deepEqual(await evaluate(() => [document.title, document.querySelector("h1")?.textContent]),
+    ["NZN Photo Studio", "NZN Photo Studio"]);
   assert.deepEqual(await evaluate(() => {
     const logo = document.querySelector("img.brand-icon");
     const canvas = document.createElement("canvas");
@@ -285,8 +287,29 @@ try {
   await evaluate(click, "select-all");
   assert.equal(await evaluate(read, "selection-count"), "2 selected");
   const theme = await evaluate(() => document.documentElement.dataset.theme);
+  const themeColors = () => {
+    const style = getComputedStyle(document.documentElement);
+    return Object.fromEntries(["canvas", "surface", "accent", "on-accent", "accent-soft", "muted"]
+      .map(token => [token, style.getPropertyValue(`--${token}`).trim()]));
+  };
+  const initialColors = await evaluate(themeColors);
   await evaluate(click, "theme");
   assert.notEqual(await evaluate(() => document.documentElement.dataset.theme), theme);
+  const otherColors = await evaluate(themeColors);
+  assert.notEqual(initialColors.canvas, otherColors.canvas);
+  function luminance(hex) {
+    const rgb = hex.length === 4 ? hex.slice(1).replace(/./g, "$&$&") : hex.slice(1);
+    return rgb.match(/../g).map(value => {
+      const channel = parseInt(value, 16) / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+  }
+  for (const colors of [initialColors, otherColors]) {
+    for (const [foreground, background] of [["on-accent", "accent"], ["accent", "accent-soft"], ["muted", "surface"]]) {
+      const pair = [luminance(colors[foreground]), luminance(colors[background])];
+      assert.ok((Math.max(...pair) + 0.05) / (Math.min(...pair) + 0.05) >= 4.5, `${foreground} / ${background}`);
+    }
+  }
   await wait(() => evaluate(() => document.getElementById("stage").getAttribute("aria-busy") === "false"));
   const shot = await cdp("Page.captureScreenshot", { format: "png" });
   await writeFile(join(root, "preview.png"), Buffer.from(shot.data, "base64"));
@@ -386,6 +409,13 @@ try {
   await withUpdatedPreview(() => evaluate(set, "logo-choice", "auto", "change"));
   const signatureShot = await cdp("Page.captureScreenshot", { format: "png" });
   await writeFile(join(root, "signature-preview.png"), Buffer.from(signatureShot.data, "base64"));
+  for (const mode of ["light", "dark"]) {
+    if (await evaluate(() => document.documentElement.dataset.theme) !== mode) {
+      await evaluate(click, "theme");
+    }
+    const screenshot = await cdp("Page.captureScreenshot", { format: "png" });
+    await writeFile(join(root, `theme-${mode}.png`), Buffer.from(screenshot.data, "base64"));
+  }
   await waitForWritten(await openExport(layoutTarget, "jpeg"), 2);
   const signatureSize = findJpegDimensions(await readFile(join(layoutTarget, "Rotated photo-framed.jpg")));
   assert.deepEqual(signatureSize, [4000, 6400]);

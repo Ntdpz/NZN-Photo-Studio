@@ -76,3 +76,13 @@ Windows x64 Release ผ่าน smoke test ของกรอบอ้างอ
 ตรวจ README บน Windows x64 โดยเทียบรุ่น 1.2.1 กับ Tauri config เทียบภาพหน้าจอกับผล smoke test และยืนยันว่าลิงก์ดาวน์โหลดระบุไฟล์ที่มีอยู่ใน GitHub Release v1.2.0
 
 หลังเพิ่มไฟล์ MIT License และประกาศสิทธิ์ของทรัพยากรใน README ตรวจบน Windows x64 ด้วย `npm run build`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่าน
+
+## ตรวจธีม NZN ใน 1.2.2
+
+Windows x64 Release ผ่าน `node scripts/windows-smoke.mjs` สลับ Light และ Dark ได้จริง ภาพหน้าจอทั้งสองธีมถูกบันทึกเป็น `theme-light.png` และ `theme-dark.png` ในโฟลเดอร์ผลทดสอบ การตรวจสีจาก WebView ยืนยันว่าข้อความบนปุ่มหลัก ข้อความในตัวเลือกที่ไฮไลต์ และข้อความรองมีอัตราส่วนคอนทราสต์อย่างน้อย 4.5:1 ในทั้งสองธีม การส่งออก JPEG และ PNG ชุดทดสอบเดิมผ่านด้วย
+
+`npm run build` ที่เรียกจาก Tauri, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่าน สร้าง NSIS สำหรับ Windows x64 แล้ว
+
+หลังเปลี่ยนชื่อเป็น NZN Photo Studio ตรวจชื่อหน้าต่างจากโปรเซสจริงบน Windows x64 และตรวจชื่อในเอกสารเว็บกับหัวหน้าต่างผ่าน smoke test ไฟล์ติดตั้งที่สร้างคือ `NZN Photo Studio_1.2.2_x64-setup.exe` การติดตั้งยังไม่ได้รัน
+
+ตรวจ README เทียบชื่อและเลขรุ่นกับ Tauri config เทียบภาพ Dark mode กับภาพที่บันทึกจาก smoke test และยืนยันว่าลิงก์ดาวน์โหลดทั้งสองไฟล์ตรงกับรายการไฟล์ใน GitHub Release v1.2.0

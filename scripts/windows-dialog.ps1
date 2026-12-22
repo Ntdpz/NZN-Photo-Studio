@@ -45,7 +45,7 @@ $condition = [System.Windows.Automation.AndCondition]::new($processCondition,
 $rootElement = [System.Windows.Automation.AutomationElement]::RootElement
 $appCondition = [System.Windows.Automation.AndCondition]::new($processCondition,
     [System.Windows.Automation.PropertyCondition]::new(
-        [System.Windows.Automation.AutomationElement]::NameProperty, 'NZN Photo Studio V1'))
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'NZN Photo Studio'))
 $window = $null
 for ($i = 0; $i -lt 60 -and !$window; $i++) {
     $window = $rootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
