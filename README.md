@@ -2,20 +2,13 @@
 
 NZN Photo Studio is an offline desktop app for framing photos, making collages, and printing camera settings on images. It includes **32 templates**, **10 camera logos**, and batch JPEG and PNG export. Image processing runs on your computer, with source files opened read-only.
 
-Version **1.2.2** pairs the purple NZN owl with a pale lavender Light theme and a near-black violet Dark theme. [Owl logo PNG](docs/images/nzn-owl-mark-transparent.png) · [Changelog](CHANGELOG.md)
+[Download](#download-for-windows) · [Quick start](#quick-start) · [Build from source](#develop-and-build) · [Contribute](#contributing) · [MIT License](LICENSE)
 
 ## Download for Windows
 
-The published GitHub release is **v1.2.0**.
+Open the [GitHub Releases page](https://github.com/Ntdpz/NZN-Photo-Studio/releases) and choose the Windows x64 installer or portable EXE under **Assets**. Run the installer to install the app, or open the portable EXE directly. Both require the Microsoft Edge WebView2 Runtime. [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
 
-| Windows x64 download | Size | How to run |
-| --- | ---: | --- |
-| [Installer](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-setup.exe) | 3.03 MiB | Run the NSIS setup wizard. |
-| [Portable EXE](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.2.0/NZN-Photo-Studio-v1.2.0-windows-x64-portable.exe) | 11.99 MiB | Open the EXE directly. |
-
-Both builds require Microsoft Edge WebView2 Runtime already installed on the computer. [Release notes](https://github.com/Ntdpz/NZN-Photo-Studio/releases/tag/v1.2.0) · [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
-
-To get **v1.2.2** with the purple themes, build the current source using the Windows command in [Develop and build](#develop-and-build). Open `src-tauri/target/release/nzn-photo-studio.exe` or run `NZN Photo Studio_1.2.2_x64-setup.exe` from `src-tauri/target/release/bundle/nsis/`.
+To try the version in this repository, follow [Develop and build](#develop-and-build). For changes by version, see the [changelog](CHANGELOG.md).
 
 ## Screenshot
 
@@ -80,6 +73,8 @@ The desktop app uses **Tauri 2**, **TypeScript**, **Vite**, **CSS**, and **Rust*
 Use Node.js 22.12 or later in the 22.x line, or Node.js 24 or later, with npm and Rust/Cargo 1.94 or later. Windows development requires MSVC Build Tools, the Windows SDK, and WebView2. macOS uses Xcode Command Line Tools, while Linux requires distribution-specific build packages including GTK and WebKitGTK. [Tauri prerequisites by platform](https://v2.tauri.app/start/prerequisites/)
 
 ```sh
+git clone https://github.com/Ntdpz/NZN-Photo-Studio.git
+cd NZN-Photo-Studio
 npm ci
 npm run tauri -- dev
 ```
@@ -132,6 +127,14 @@ The v1.2.2 Windows x64 executable passed smoke tests for the new app name, both 
 ## Documentation
 
 [Requirements and limits](docs/requirements.md) · [UI design](DESIGN.md) · [Roadmap](ROADMAP.md)
+
+## Contributing
+
+- [Open a bug report](https://github.com/Ntdpz/NZN-Photo-Studio/issues/new) with the app version, operating system, steps to reproduce, and what you expected to happen. For image-specific bugs, include the file format and dimensions and share a sample you have permission to publish.
+- [Discuss a feature or larger change](https://github.com/Ntdpz/NZN-Photo-Studio/issues) in an issue so others can weigh in on the proposed behavior.
+- To submit a change, fork the repository, create a branch, and open a pull request describing the change and the checks you ran. For UI changes, include screenshots of the affected Light and Dark views when applicable.
+
+Read the [project guidelines](AGENTS.md), [architecture](ARCHITECTURE.md), and [testing guide](docs/testing.md) before submitting a pull request.
 
 ## License
 

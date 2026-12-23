@@ -86,3 +86,7 @@ Windows x64 Release ผ่าน `node scripts/windows-smoke.mjs` สลับ L
 หลังเปลี่ยนชื่อเป็น NZN Photo Studio ตรวจชื่อหน้าต่างจากโปรเซสจริงบน Windows x64 และตรวจชื่อในเอกสารเว็บกับหัวหน้าต่างผ่าน smoke test ไฟล์ติดตั้งที่สร้างคือ `NZN Photo Studio_1.2.2_x64-setup.exe` การติดตั้งยังไม่ได้รัน
 
 ตรวจ README เทียบชื่อและเลขรุ่นกับ Tauri config เทียบภาพ Dark mode กับภาพที่บันทึกจาก smoke test และยืนยันว่าลิงก์ดาวน์โหลดทั้งสองไฟล์ตรงกับรายการไฟล์ใน GitHub Release v1.2.0
+
+## ตรวจเอกสารสำหรับโอเพนซอร์ส
+
+ตรวจลิงก์ไฟล์และหัวข้อภายใน README บน Windows x64 build 26300 ผ่าน ใช้ Node.js 26.13.1 และ Rust 1.100.1 รัน `npm run build`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่านทั้งหมด
