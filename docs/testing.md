@@ -5,10 +5,10 @@
 ```powershell
 npm ci
 npm run check
-npm run tauri -- build --bundles nsis -- --locked
+npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
 cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings
-node scripts/windows-smoke.mjs
+node scripts/windows-smoke.mjs src-tauri/target/x86_64-pc-windows-msvc/release/nzn-photo-studio.exe
 ```
 
 Smoke test ใช้ Node.js, Windows PowerShell 5.1, WebView2 DevTools Protocol และ UI Automation ของ Windows ตัวทดสอบเปิดไฟล์ Release สร้าง fixture และเขียนภาพทดสอบกับผล JSON ใน `.test-output/windows-*` โปรแกรมใช้ native file และ folder dialogs จริง ส่วนเส้นทาง Drop ใช้ Tauri event จำลองจนถึง Gallery หากตั้ง `$env:NZN_NATIVE_DROP = '1'` สคริปต์จะพยายามลากไฟล์ผ่าน Windows OLE จากหน้าต่างทดสอบและใช้เคอร์เซอร์ชั่วคราว
@@ -90,3 +90,11 @@ Windows x64 Release ผ่าน `node scripts/windows-smoke.mjs` สลับ L
 ## ตรวจเอกสารสำหรับโอเพนซอร์ส
 
 ตรวจลิงก์ไฟล์และหัวข้อภายใน README บน Windows x64 build 26300 ผ่าน ใช้ Node.js 26.13.1 และ Rust 1.100.1 รัน `npm run build`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่านทั้งหมด
+
+## ผลทดสอบ 1.2.3 วันที่ 23 ธันวาคม 2026
+
+ทดสอบบน Windows 11 Pro x64 build 26300 ด้วย Node.js 26.13.1, Rust 1.100.1 และ WebView2 159.0.4402.78 สร้างแอปสำหรับ `x86_64-pc-windows-msvc` และตัวติดตั้ง NSIS สำเร็จ `npm run build` ที่เรียกจาก Tauri, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่าน `cargo test --locked --release --manifest-path src-tauri/Cargo.toml` รันสำเร็จและรายงาน 0 เทสต์
+
+ตรวจว่า EXE ใน Portable ZIP ตรงกับ Release EXE ด้วย SHA-256 และไอคอน Windows ขนาด 32 × 32 px ที่อ่านจาก EXE กับตัวติดตั้งตรงกันทุกพิกเซล Smoke test จาก EXE ที่แตก ZIP ผ่านทั้ง Light และ Dark, Preview 28 แบบ, Native file/folder dialogs, การนำเข้าโลโก้กล้อง, Preset หลังเปิดแอปใหม่, Export JPEG/PNG, Cancel และ SHA-256 ของต้นฉบับ ภาพใน README บันทึกจาก Dark mode ของแอปที่รันระหว่างการทดสอบนี้
+
+รอบนี้ Export PNG ขนาดเต็ม 8 รูปใน 2.307 วินาที ยกเลิก Export ภายใน 259 ms และไม่มีไฟล์ตกค้าง ไม่พบ request ไปยังโฮสต์ภายนอกจาก WebView ระหว่างทดสอบ รอบนี้ครอบคลุมการเปิด EXE จาก Portable ZIP และการสร้างตัวติดตั้ง NSIS ส่วนการติดตั้งด้วย NSIS, การลากผ่าน Windows OLE และการรันบน macOS/Linux ยังไม่ได้ทดสอบ

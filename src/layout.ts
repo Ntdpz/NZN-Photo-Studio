@@ -1,5 +1,5 @@
 import { exifFields, exifKeys, logoChoices, templateCategories, templates } from "./model";
-import owlMark from "../src-tauri/icons/128x128.png";
+import studioIcon from "../src-tauri/icons/128x128.png";
 
 const marks = {
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -24,7 +24,7 @@ export function icon(name: keyof typeof marks) {
 document.body.innerHTML = `
 <header class="app-header">
   <div class="identity">
-    <img class="brand-icon" src="${owlMark}" alt="" width="44" height="44">
+    <img class="brand-icon" src="${studioIcon}" alt="" width="44" height="44">
     <div><h1>NZN Photo Studio</h1><p>Photo framing & EXIF</p></div>
   </div>
   <div class="header-actions">

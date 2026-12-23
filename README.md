@@ -1,20 +1,24 @@
 # NZN Photo Studio
 
+![NZN Photo Studio’s angular owl mascot with photo framing corners](src-tauri/icons/128x128.png)
+
 NZN Photo Studio is an offline desktop app for framing photos, making collages, and printing camera settings on images. It includes **32 templates**, **10 camera logos**, and batch JPEG and PNG export. Image processing runs on your computer, with source files opened read-only.
 
 [Download](#download-for-windows) · [Quick start](#quick-start) · [Build from source](#develop-and-build) · [Contribute](#contributing) · [MIT License](LICENSE)
 
 ## Download for Windows
 
-Open the [GitHub Releases page](https://github.com/Ntdpz/NZN-Photo-Studio/releases) and choose the Windows x64 installer or portable EXE under **Assets**. Run the installer to install the app, or open the portable EXE directly. Both require the Microsoft Edge WebView2 Runtime. [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
+Run the Windows x64 installer, or extract the Portable ZIP and run `NZN Photo Studio.exe` from the extracted folder. Both editions require the Microsoft Edge WebView2 Runtime and save presets in the Windows app data directory. [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
+
+[Windows x64 installer](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.2.3/NZN-Photo-Studio-v1.2.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.2.3/NZN-Photo-Studio-v1.2.3-windows-x64-portable.zip) · [All releases](https://github.com/Ntdpz/NZN-Photo-Studio/releases)
 
 To try the version in this repository, follow [Develop and build](#develop-and-build). For changes by version, see the [changelog](CHANGELOG.md).
 
 ## Screenshot
 
-![NZN Photo Studio on Windows in the violet Dark theme with the owl logo and a live Signature Strip preview](docs/images/nzn-photo-studio-windows.png)
+![NZN Photo Studio in Dark mode on Windows with the owl mascot in the header and a live Signature Strip preview](docs/images/nzn-photo-studio-windows.png)
 
-*The v1.2.2 Windows app in Dark mode with a live Signature Strip preview and a camera logo selected from EXIF.*
+*NZN Photo Studio 1.2.3 on Windows, showing a Signature Strip preview with a camera logo selected from EXIF.*
 
 Use the sun or moon button in the app header to switch between Light and Dark. The theme changes the interface colors. Each photo frame uses its own template and appearance settings.
 
@@ -83,11 +87,11 @@ The development command starts Vite at `127.0.0.1:1420` and opens the desktop wi
 
 | Target | Command to run on that platform |
 | --- | --- |
-| Windows | `npm run tauri -- build --bundles nsis -- --locked` |
+| Windows x64 | `npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked` |
 | macOS | `npm run tauri -- build --bundles dmg -- --locked` |
 | Linux | `npm run tauri -- build --bundles appimage,deb -- --locked` |
 
-Build tools fetch dependencies and packaging tools as needed. Release builds bundle the UI, fonts, and logos so the app can open, render, and export images offline. Windows output is placed in `src-tauri/target/release/`, with the installer under `bundle/nsis/`.
+Build tools fetch dependencies and packaging tools as needed. Release builds bundle the UI, fonts, and logos so the app can open, render, and export images offline. The Windows x64 command places the executable in `src-tauri/target/x86_64-pc-windows-msvc/release/` and the installer in its `bundle/nsis/` subdirectory.
 
 ## Project layout and local data
 
@@ -110,9 +114,9 @@ cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings
 ```
 
-After building the Windows release, run `node scripts/windows-smoke.mjs`. The script writes results to `.test-output/windows-*/results.json`.
+After building the Windows x64 release, run `node scripts/windows-smoke.mjs src-tauri/target/x86_64-pc-windows-msvc/release/nzn-photo-studio.exe`. The script writes results to `.test-output/windows-*/results.json`.
 
-The v1.2.2 Windows x64 executable passed smoke tests for the new app name, both themes, 28 reference layouts, camera logo selection and import, JPEG and PNG exports, preset persistence, export cancellation, and source-file SHA-256 checks. NSIS installation, native Windows OLE drag-and-drop, and macOS and Linux execution remain unverified. [Test instructions and measurements](docs/testing.md)
+See the [testing guide](docs/testing.md) for the Windows x64 checks, measured results, and coverage.
 
 ## Troubleshooting
 
@@ -138,7 +142,7 @@ Read the [project guidelines](AGENTS.md), [architecture](ARCHITECTURE.md), and [
 
 ## License
 
-The original project source code and documentation are released under the [MIT License](LICENSE). The NZN name and owl mark are project branding. The license grants no trademark rights.
+The original project source code and documentation are released under the [MIT License](LICENSE). The NZN name and angular owl mark are project branding. The license grants no trademark rights.
 
 Bundled typefaces are distributed under their own SIL Open Font License notices. [Noto Sans Thai](src-tauri/assets/OFL-Sans.txt) · [Noto Serif Thai](src-tauri/assets/OFL-Serif.txt)
 
