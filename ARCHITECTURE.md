@@ -1,6 +1,6 @@
 # Architecture
 
-NZN Photo Studio เป็น Modular Monolith มีตัวโปรแกรม Tauri หนึ่งตัวที่รวม UI และบริการ Rust ใช้ WebView ของระบบในการแสดง UI และ Tauri IPC เชื่อมคำสั่งจาก TypeScript
+NZN-Frame เป็น Modular Monolith มีตัวโปรแกรม Tauri หนึ่งตัวที่รวม UI และบริการ Rust ใช้ WebView ของระบบในการแสดง UI และ Tauri IPC เชื่อมคำสั่งจาก TypeScript
 
 | ส่วน | ความรับผิดชอบ |
 | --- | --- |

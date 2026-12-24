@@ -2,6 +2,7 @@ import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { byId, icon } from "./layout";
+import { initUpdater } from "./updater";
 import { defaultFrame, exifKeys, templates, type Frame, type LogoChoice, type Photo, type Preset, type Progress, type Report, type RGB, type Template, type TemplateCategory } from "./model";
 import "./tokens.css";
 import "./studio.css";
@@ -565,6 +566,7 @@ for (const close of document.querySelectorAll<HTMLButtonElement>(".dialog-close"
 
 syncFrame();
 if (native) {
+  void initUpdater(status).catch(error => status(errorText(error), true));
   void getCurrentWebview().onDragDropEvent(({ payload }) => {
     byId("drop-overlay").hidden = payload.type !== "enter" && payload.type !== "over";
     if (payload.type === "drop") void importFiles(payload.paths);

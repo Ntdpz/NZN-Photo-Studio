@@ -1,8 +1,8 @@
-# NZN Photo Studio
+# NZN-Frame
 
-![NZN Photo Studio’s angular owl mascot with photo framing corners](src-tauri/icons/128x128.png)
+![NZN-Frame’s angular owl mascot with photo framing corners](src-tauri/icons/128x128.png)
 
-NZN Photo Studio is an offline desktop app for framing photos, making collages, and printing camera settings on images. It includes **32 templates**, **10 camera logos**, and batch JPEG and PNG export. Image processing runs on your computer, with source files opened read-only.
+NZN-Frame (formerly NZN Photo Studio) is an offline desktop app for framing photos, making collages, and printing camera settings on images. It includes **32 templates**, **10 camera logos**, and batch JPEG and PNG export. Image processing runs on your computer, with source files opened read-only.
 
 [Download](#download-for-windows) · [Quick start](#quick-start) · [Build from source](#develop-and-build) · [Contribute](#contributing) · [MIT License](LICENSE)
 
@@ -10,9 +10,11 @@ NZN Photo Studio is an offline desktop app for framing photos, making collages, 
 
 Run the Windows x64 installer, or extract the Portable ZIP and run `NZN Photo Studio.exe` from the extracted folder. Both editions require the Microsoft Edge WebView2 Runtime and save presets in the Windows app data directory. [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
 
-[Windows x64 installer](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.2.3/NZN-Photo-Studio-v1.2.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.2.3/NZN-Photo-Studio-v1.2.3-windows-x64-portable.zip) · [All releases](https://github.com/Ntdpz/NZN-Photo-Studio/releases)
+[Windows x64 installer](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.3.1/NZN-Photo-Studio-v1.3.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.3.1/NZN-Photo-Studio-v1.3.1-windows-x64-portable.zip) · [All releases](https://github.com/Ntdpz/NZN-Photo-Studio/releases)
 
-To try the version in this repository, follow [Develop and build](#develop-and-build). For changes by version, see the [changelog](CHANGELOG.md).
+This repository contains NZN-Frame v1.3.1. To build it locally, follow [Develop and build](#develop-and-build). For changes by version, see the [changelog](CHANGELOG.md).
+
+Starting with version 1.3.0, Windows x64 builds show the current version in the header. Use **Check for updates** to compare versions, then **Update & restart** to verify and install the matching GitHub Release package. Portable builds keep a backup until the new app opens. To upgrade from a version earlier than 1.3.0, download and run the newer installer or extract the newer Portable ZIP manually. Windows release filenames and the executable inside the Portable ZIP use the original name for compatibility with the 1.3.0 updater.
 
 ## Screenshot
 

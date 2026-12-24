@@ -98,3 +98,33 @@ Windows x64 Release ผ่าน `node scripts/windows-smoke.mjs` สลับ L
 ตรวจว่า EXE ใน Portable ZIP ตรงกับ Release EXE ด้วย SHA-256 และไอคอน Windows ขนาด 32 × 32 px ที่อ่านจาก EXE กับตัวติดตั้งตรงกันทุกพิกเซล Smoke test จาก EXE ที่แตก ZIP ผ่านทั้ง Light และ Dark, Preview 28 แบบ, Native file/folder dialogs, การนำเข้าโลโก้กล้อง, Preset หลังเปิดแอปใหม่, Export JPEG/PNG, Cancel และ SHA-256 ของต้นฉบับ ภาพใน README บันทึกจาก Dark mode ของแอปที่รันระหว่างการทดสอบนี้
 
 รอบนี้ Export PNG ขนาดเต็ม 8 รูปใน 2.307 วินาที ยกเลิก Export ภายใน 259 ms และไม่มีไฟล์ตกค้าง ไม่พบ request ไปยังโฮสต์ภายนอกจาก WebView ระหว่างทดสอบ รอบนี้ครอบคลุมการเปิด EXE จาก Portable ZIP และการสร้างตัวติดตั้ง NSIS ส่วนการติดตั้งด้วย NSIS, การลากผ่าน Windows OLE และการรันบน macOS/Linux ยังไม่ได้ทดสอบ
+
+## ผลทดสอบ 1.2.4 วันที่ 24 ธันวาคม 2026
+
+ทดสอบบน Windows x64 build 26300 ด้วย Node.js 26.13.1 และ Rust 1.100.1 โดย `npm run build`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่าน สร้างตัวติดตั้ง NSIS สำหรับ Windows x64 และตรวจว่า EXE ใน Portable ZIP ตรงกับ Release EXE ทุกไบต์
+
+Smoke test จาก Release EXE ผ่านทั้ง Light และ Dark รวมการตรวจคอนทราสต์ 4.5:1 ของข้อความบนปุ่มหลัก ตัวเลือกที่ไฮไลต์ และข้อความรอง ตรวจ Preview 28 แบบ, JPEG/PNG Export, Cancel และ SHA-256 ของไฟล์ต้นฉบับผ่าน บันทึกภาพทั้งสองธีมในโฟลเดอร์ผลทดสอบ ตรวจว่าไฟล์ไอคอนทั้งสี่มีมุมโปร่งใส รอบนี้รันแอปจาก Release EXE โดยตรง การติดตั้งผ่าน NSIS และการเปิดจาก Portable ZIP ยังไม่ได้ทดสอบ
+
+## 1.3.0 Windows x64 Update
+
+ทดสอบบน Windows 11 Pro x64 build 26300, Node.js 26.13.1 และ Rust 1.100.1 ผ่าน `npm run build`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`, `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` และ `cargo test --locked --release --manifest-path src-tauri/Cargo.toml` เทสต์ Rust ผ่าน 4 รายการ ครอบคลุม SemVer และการเลือกแพ็กเกจ การปฏิเสธ Release ที่ขาดไฟล์หรือ digest การตรวจขนาดและ SHA-256 และการคืน EXE เดิมเมื่อไฟล์ใหม่เปิดไม่ได้
+
+บิลด์ NSIS และแพ็ก Portable ZIP ด้วย `scripts/package-windows-release.ps1` ผ่าน ตรวจ SHA-256 ของ EXE ใน ZIP ตรงกับ EXE ที่บิลด์ รัน `node scripts/windows-smoke.mjs` โดยระบุ EXE จาก ZIP ที่แตกแล้ว ผ่านทั้ง Light และ Dark, Preview 28 แบบ, Native file/folder dialogs, Preset หลังเปิดใหม่, Export JPEG/PNG, Cancel และความคงเดิมของต้นฉบับ
+
+แอป 1.3.0 ที่บิลด์แสดงเลขรุ่นบนหน้าหลักและกด **Check for updates** ผ่านกับ GitHub Releases จริง โดยรุ่นที่เผยแพร่ล่าสุดขณะทดสอบคือ 1.2.3 รันตัวช่วยอัปเดต Portable ในโฟลเดอร์ทดสอบที่มีช่องว่างสำเร็จทั้งกรณี EXE ใหม่เปิดหน้าหลักและล้างไฟล์ staging และกรณี EXE ใหม่เปิดไม่ได้ คืนไฟล์เดิมทุกไบต์ แล้วเปิดรุ่นเดิมพร้อมข้อความแจ้งผล
+
+ทดสอบเส้นทางพบอัปเดตด้วยบิลด์เฉพาะกิจที่ใช้โค้ดตัวอัปเดตเดียวกับ 1.3.0 และตั้งเวอร์ชันเป็น 1.2.2 โมดัลแสดง 1.2.2 → 1.2.3 จาก GitHub จริงและเลือกชื่อไฟล์ถูกต้องทั้งโฟลเดอร์จำลอง Installer และ Portable ตรวจขนาดโมดัลและการคืนโฟกัสเมื่อกด **Later** ผ่าน ฝั่ง Portable กด **Update & restart** แล้วดาวน์โหลด ZIP จริง ตรวจ SHA-256 และแทนที่ EXE ที่พาธเดิมสำเร็จ รุ่น 1.2.3 ส่งสัญญาณพร้อมใช้งานไม่ได้เพราะยังไม่มีตัวอัปเดต หลังครบกำหนดตัวช่วยคืน EXE ทดสอบเดิมทุกไบต์และเปิดกลับสำเร็จ
+
+ไฟล์ 1.3.0 อยู่ในเครื่อง รอบนี้ยังไม่ได้เผยแพร่ Release และไม่ได้รันตัวติดตั้งจริงในบัญชีที่มี 1.2.4 ติดตั้งอยู่ การทดสอบอัปเดตจากแอป Release รุ่นก่อนหน้าจะเริ่มได้เมื่อ 1.3.0 มีรุ่นถัดไปบน GitHub Releases
+
+## 1.3.1 NZN-Frame
+
+ทดสอบบน Windows 11 Pro x64 (build 26300) ด้วย Node.js 26.13.1 และ Rust 1.100.1 คำสั่ง `npm ci`, `npm run build`, `cargo check --manifest-path src-tauri/Cargo.toml`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` ผ่าน
+
+`cargo test --locked --release --manifest-path src-tauri/Cargo.toml` ผ่าน 4 tests รวมการเลือกแพ็กเกจและการคืน EXE เดิมของ Portable เมื่อเปิดรุ่นใหม่ไม่ได้
+
+บิลด์ NSIS ได้ `NZN-Frame_1.3.1_x64-setup.exe` สคริปต์แพ็ก Windows สร้าง Installer, Portable ZIP และ `SHA256SUMS.txt` ใน `.test-output/releases/v1.3.1/` และตรวจว่า SHA-256 ของ EXE ใน ZIP ตรงกับ EXE ที่บิลด์
+
+รัน Windows smoke test จาก `.test-output/releases/v1.3.1/verification/NZN Photo Studio.exe` ผ่าน ตรวจชื่อ NZN-Frame ในหัวแอปและ document title เลขรุ่น v1.3.1 และการเปิดแอปซ้ำพร้อม Preset ที่บันทึกไว้ ผลอยู่ที่ `.test-output/windows-oFMzI0/results.json`
+
+รอบนี้ยังไม่ได้รัน Installer หรือทดสอบอัปเดตผ่าน GitHub Releases

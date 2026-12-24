@@ -6,6 +6,7 @@ import { basename, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const exe = resolve(process.argv[2] ?? "src-tauri/target/release/nzn-photo-studio.exe");
+const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 const base = resolve(".test-output");
 await mkdir(base, { recursive: true });
 const root = await mkdtemp(join(base, "windows-"));
@@ -152,7 +153,11 @@ async function start() {
   await Promise.all([cdp("Runtime.enable"), cdp("Network.enable")]);
   await wait(() => evaluate(() => document.readyState === "complete" && document.getElementById("import")?.disabled === false));
   assert.deepEqual(await evaluate(() => [document.title, document.querySelector("h1")?.textContent]),
-    ["NZN Photo Studio", "NZN Photo Studio"]);
+    ["NZN-Frame", "NZN-Frame"]);
+  await wait(() => evaluate(expected => {
+    const label = document.getElementById("app-version");
+    return label && !label.hidden && label.textContent.trim() === expected;
+  }, `· v${version}`));
   assert.deepEqual(await evaluate(() => {
     const logo = document.querySelector("img.brand-icon");
     const canvas = document.createElement("canvas");
@@ -489,7 +494,7 @@ try {
       ctx.fillRect(0, 0, 1440, 1800);
       ctx.fillStyle = "#263e31";
       ctx.font = "600 30px Georgia";
-      ctx.fillText("NZN Photo Studio 1.2", 35, 48);
+      ctx.fillText("NZN-Frame", 35, 48);
       window.nznContactSheet = sheet;
     });
     for (const [index, [category, key, logo]] of exampleFrames.entries()) {

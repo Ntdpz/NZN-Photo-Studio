@@ -224,6 +224,12 @@ dialog .field-pair { margin-block: 16px; }
 .dialog-head h2 { font: 500 24px var(--font-display); }
 .dialog-head p { margin-top: 4px; color: var(--muted); }
 .dialog-actions { margin-top: 16px; display: flex; gap: 7px; justify-content: flex-end; }
+.update-versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 16px 0 10px; }
+.update-versions div { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--subtle); }
+.update-versions dt, .update-package, .update-status { color: var(--muted); }
+.update-versions dd { margin: 3px 0 0; font-size: 19px; font-weight: 650; overflow-wrap: anywhere; }
+.update-package, .update-status { overflow-wrap: anywhere; }
+.update-status:not(:empty) { margin-top: 8px; }
 #custom-edge { margin-bottom: 12px; }
 #issue-list { max-height: 45vh; overflow: auto; padding-left: 20px; overflow-wrap: anywhere; }
 

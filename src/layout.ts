@@ -25,9 +25,10 @@ document.body.innerHTML = `
 <header class="app-header">
   <div class="identity">
     <img class="brand-icon" src="${studioIcon}" alt="" width="44" height="44">
-    <div><h1>NZN Photo Studio</h1><p>Photo framing & EXIF</p></div>
+    <div><h1>NZN-Frame</h1><p>Photo framing &amp; EXIF<span id="app-version" hidden></span></p></div>
   </div>
   <div class="header-actions">
+    <button id="check-updates" type="button" hidden>Check for updates</button>
     <button id="theme" type="button" class="icon-button" aria-label="Toggle color theme"></button>
     <button id="import" type="button">${icon("plus")} Import photos</button>
     <button id="export" type="button" class="primary" disabled>${icon("arrow")} Export <span id="export-count" hidden></span></button>
@@ -137,6 +138,19 @@ document.body.innerHTML = `
     <div id="quality-control"><label class="range-label" for="quality">JPEG quality <output id="quality-value" for="quality">94%</output></label><input id="quality" type="range" min="1" max="100" value="94"></div>
     <div class="dialog-actions"><button type="button" class="dialog-close">Back</button><button id="choose-folder" class="primary" type="submit">${icon("folder")} Choose folder & export</button></div>
   </form>
+</dialog>
+<dialog id="update-dialog" aria-labelledby="update-title">
+  <div class="dialog-head"><h2 id="update-title">Update available</h2></div>
+  <dl class="update-versions">
+    <div><dt>Current version</dt><dd id="update-current"></dd></div>
+    <div><dt>New version</dt><dd id="update-next"></dd></div>
+  </dl>
+  <p id="update-package" class="update-package"></p>
+  <p id="update-status" class="update-status" role="status"></p>
+  <div class="dialog-actions">
+    <button id="update-later" type="button" class="dialog-close" autofocus>Later</button>
+    <button id="install-update" type="button" class="primary">Update &amp; restart</button>
+  </div>
 </dialog>
 <dialog id="issues-dialog" aria-labelledby="issues-title">
   <div class="dialog-head"><h2 id="issues-title">Activity details</h2><button type="button" class="icon-button dialog-close" aria-label="Close">${icon("close")}</button></div>

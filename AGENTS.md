@@ -1,4 +1,4 @@
-# Working on NZN Photo Studio
+# Working on NZN-Frame
 
 - เก็บโครงสร้าง Modular Monolith โดยให้ TypeScript จัดการ UI และ IPC ส่วน Rust จัดการไฟล์ รูปภาพ EXIF กรอบ งาน Export และ Preset
 - ทำงานรูปภาพผ่าน blocking worker และรักษาขีดจำกัดครั้งละหนึ่งภาพ หลีกเลี่ยงการเก็บพิกเซลความละเอียดเต็มในแคชหรือส่งเข้า WebView
@@ -7,3 +7,13 @@
 - ใช้ Design Tokens จาก `src/tokens.css` รองรับ Light และ Dark รักษาการใช้งานด้วยคีย์บอร์ดและ focus ที่มองเห็นได้
 - ใช้ Tauri, Rust, TypeScript, Vite, CSS และ local JSON เพิ่ม dependency เมื่อมีเหตุผลที่ผูกกับพฤติกรรมที่ต้องรองรับ
 - ก่อนส่งงานให้รัน `npm run build`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` และ `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` อัปเดต `docs/testing.md` ด้วยระบบและผลเฉพาะที่รันจริง
+
+## ออก Windows x64 Release
+
+1. ตรวจสถานะ Git และ GitHub Releases ก่อนเลือกเลขรุ่นตาม SemVer อัปเดต `package.json` และทั้งสองตำแหน่งใน `package-lock.json` ด้วย `npm version <version> --no-git-tag-version` เปลี่ยน `version` ใน `src-tauri/Cargo.toml` และ `src-tauri/tauri.conf.json` ให้ตรงกัน รัน `cargo check --manifest-path src-tauri/Cargo.toml` เพื่อปรับ `Cargo.lock` แล้วตรวจ diff และเพิ่มรายการใน `CHANGELOG.md`
+2. รัน `npm ci`, `npm run build`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`, `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings` และ `cargo test --locked --release --manifest-path src-tauri/Cargo.toml` แก้ข้อผิดพลาดก่อนแพ็กไฟล์
+3. บิลด์ด้วย `npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked` แล้วรัน `powershell -NoProfile -File scripts/package-windows-release.ps1` เก็บไฟล์ใน `.test-output/releases/v<version>/` ชื่อไฟล์สำหรับระบบอัปเดตต้องเป็น `NZN-Photo-Studio-v<version>-windows-x64-setup.exe` และ `NZN-Photo-Studio-v<version>-windows-x64-portable.zip` โดย ZIP ต้องมี `NZN Photo Studio.exe` ที่ระดับราก สคริปต์ตรวจเลขเวอร์ชันและ SHA-256 ของ EXE จาก ZIP และสร้าง `SHA256SUMS.txt`
+4. ใช้ Windows x64 ที่มี WebView2 ทดสอบ Installer ในบัญชีทดสอบหรือ VM และรัน `node scripts/windows-smoke.mjs "<path-to-extracted-portable-exe>"` ยืนยันเลขรุ่นบนหน้าหลัก การเปิด Portable จากโฟลเดอร์ที่มีช่องว่าง และการรักษา Preset ทดสอบว่า Portable คืนไฟล์เดิมเมื่อ EXE ใหม่เปิดไม่สำเร็จด้วย `cargo test --locked --release --manifest-path src-tauri/Cargo.toml restores_original_bytes_when_portable_cannot_launch`
+5. เมื่อได้รับอนุญาตให้เผยแพร่ ให้ push commit ที่ใช้บิลด์และ tag `v<version>` ไปที่ `origin` สร้าง draft ด้วย `gh release create v<version> <setup-path> <zip-path> <sums-path> --draft --verify-tag --title "NZN-Frame <version>" --notes-file <release-notes>` ตรวจว่าไฟล์ทั้งสามครบและ SHA-256 ตรงกับผลบิลด์ จากนั้นใช้ `gh release edit v<version> --draft=false --latest` แล้วอ่านผลด้วย `gh api repos/Ntdpz/NZN-Photo-Studio/releases/latest --jq '{tag: .tag_name, assets: [.assets[] | {name, size, digest}]}'` ตรวจ tag, ขนาด และ digest ของทั้งสองแพ็กเกจกับ `SHA256SUMS.txt`
+6. ใน VM หรือบัญชีทดสอบ เปิด Installer และ Portable จาก GitHub Release รุ่นก่อนหน้าที่มีระบบอัปเดต กด **Check for updates** ยืนยันว่าโมดัลแสดงเลขเดิมและเลขใหม่ รวมถึงชื่อไฟล์ `setup.exe` สำหรับ Installer และ `portable.zip` สำหรับ Portable กด **Update & restart** ทั้งสองแบบแล้วตรวจว่าแอปเปิดที่พาธเดิม แสดงเลขใหม่ และเข้าถึง Preset เดิมได้ ตรวจ SHA-256 ของ Portable ที่อัปเดตกับ EXE ใน ZIP และกด **Check for updates** ซ้ำเพื่อยืนยันว่าเป็นรุ่นล่าสุด บันทึกเลขรุ่นต้นทางและปลายทาง พาธทดสอบ และผลจริงใน `docs/testing.md` ให้ครบก่อนแจ้งว่าพร้อมใช้
+7. รุ่น 1.3.0 เป็นรุ่นแรกที่มีตัวอัปเดต ผู้ใช้รุ่นก่อนหน้าติดตั้งหรือแตก ZIP เองหนึ่งครั้ง ในการออก 1.3.0 ให้บันทึกการทดสอบติดตั้งและเปิดแอปจากไฟล์ Release ทั้งสองแบบ รวมถึงผลทดสอบการเลือกแพ็กเกจและกู้คืน Portable จากข้อมูลทดสอบ ระบุว่าการตรวจผ่าน GitHub จากแอปรุ่นก่อนหน้าจะเริ่มได้เมื่อมีรุ่นถัดจาก 1.3.0

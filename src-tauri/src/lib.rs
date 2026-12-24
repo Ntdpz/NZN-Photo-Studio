@@ -5,6 +5,7 @@ mod logos;
 mod model;
 mod photos;
 mod presets;
+mod updater;
 
 use export::{Failure, Item, Progress, Report};
 use model::{ExifText, Frame, Output};
@@ -27,6 +28,7 @@ struct Studio {
     photos: Mutex<Vec<Photo>>,
     pixels: Mutex<Option<(u32, image::RgbaImage)>>,
     export: Mutex<Option<Arc<AtomicBool>>>,
+    updating: Mutex<bool>,
     presets: Mutex<()>,
 }
 
@@ -167,6 +169,13 @@ async fn export_batch(
     let studio = Arc::clone(&studio.0);
     let cancel = Arc::new(AtomicBool::new(false));
     {
+        let updating = studio
+            .updating
+            .try_lock()
+            .map_err(|_| "Wait until the update finishes before exporting.")?;
+        if *updating {
+            return Err("Wait until the update finishes before exporting.".into());
+        }
         let mut current = lock(&studio.export)?;
         if current.is_some() {
             return Err("An export is already running.".into());
@@ -301,6 +310,7 @@ async fn remove_preset(
 }
 
 pub fn run() {
+    updater::run_helper();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Shared::default())
@@ -312,8 +322,12 @@ pub fn run() {
             cancel_export,
             list_presets,
             save_preset,
-            remove_preset
+            remove_preset,
+            updater::update_info,
+            updater::check_for_updates,
+            updater::install_update,
+            updater::update_window_ready
         ])
         .run(tauri::generate_context!())
-        .expect("Unable to launch NZN Photo Studio");
+        .expect("Unable to launch NZN-Frame");
 }
