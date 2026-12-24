@@ -8,9 +8,9 @@ NZN-Frame (formerly NZN Photo Studio) is an offline desktop app for framing phot
 
 ## Download for Windows
 
-Run the Windows x64 installer, or extract the Portable ZIP and run `NZN Photo Studio.exe` from the extracted folder. Both editions require the Microsoft Edge WebView2 Runtime and save presets in the Windows app data directory. [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
+Under **Assets**, download and run the file ending in `-setup.exe`, or download and extract the file ending in `-portable.zip` and run `NZN Photo Studio.exe` from the extracted folder. Both editions require the Microsoft Edge WebView2 Runtime and save presets in the Windows app data directory. [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
 
-[Windows x64 installer](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.3.1/NZN-Photo-Studio-v1.3.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.3.1/NZN-Photo-Studio-v1.3.1-windows-x64-portable.zip) · [All releases](https://github.com/Ntdpz/NZN-Photo-Studio/releases)
+[Download the latest Windows x64 release](https://github.com/Ntdpz/NZN-Photo-Studio/releases/latest) · [All releases](https://github.com/Ntdpz/NZN-Photo-Studio/releases)
 
 This repository contains NZN-Frame v1.3.1. To build it locally, follow [Develop and build](#develop-and-build). For changes by version, see the [changelog](CHANGELOG.md).
 
@@ -18,9 +18,9 @@ Starting with version 1.3.0, Windows x64 builds show the current version in the 
 
 ## Screenshot
 
-![NZN Photo Studio in Dark mode on Windows with the owl mascot in the header and a live Signature Strip preview](docs/images/nzn-photo-studio-windows.png)
+![NZN-Frame in Dark mode on Windows with blue accents and a live Signature Strip preview](docs/images/nzn-photo-studio-windows.png)
 
-*NZN Photo Studio 1.2.3 on Windows, showing a Signature Strip preview with a camera logo selected from EXIF.*
+*NZN-Frame 1.3.1 on Windows, showing a Signature Strip preview with a camera logo selected from EXIF.*
 
 Use the sun or moon button in the app header to switch between Light and Dark. The theme changes the interface colors. Each photo frame uses its own template and appearance settings.
 

@@ -1,5 +1,13 @@
 # Testing
 
+## README screenshot and download links
+
+Verified on Windows 11 Pro x64 (build 26300), Node.js 26.13.1, and Cargo 1.100.1.
+
+- Passed `npm run build`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`, and `cargo clippy --locked --release --manifest-path src-tauri/Cargo.toml -- -D warnings`.
+- Passed `node scripts/windows-smoke.mjs ".test-output/releases/v1.3.1/portable/NZN Photo Studio.exe"`. See `.test-output/windows-3XPq84/results.json`. The README uses this run's `theme-dark.png`, which shows v1.3.1, blue accents, and the Signature Strip preview.
+- The GitHub Releases API returned v1.3.1 as the latest release with both Windows x64 assets.
+
 ## คำสั่ง
 
 ```powershell
