@@ -18,7 +18,7 @@ Starting with version 1.3.0, Windows x64 builds show the current version in the 
 
 ## Screenshot
 
-![NZN-Frame in Dark mode on Windows with blue accents and a live Signature Strip preview](docs/images/nzn-photo-studio-windows.png)
+![NZN-Frame in Dark mode on Windows with blue accents and a live Signature Strip preview](docs/images/nzn-frame-v1.3.1-windows.png)
 
 *NZN-Frame 1.3.1 on Windows, showing a Signature Strip preview with a camera logo selected from EXIF.*
 
