@@ -1,28 +1,53 @@
-# NZN-Frame
+<div align="center">
+  <p><strong>English</strong> · <a href="README.th.md" lang="th">ภาษาไทย</a></p>
+  <img src="assets/cover.png" alt="NZN-Frame owl logo beside the app’s Signature Strip preview" width="100%" />
+  <br /><br />
+  <h1>NZN-Frame</h1>
+  <p><b>Offline photo framing, collages, and EXIF captions</b></p>
+  <p>
+    <a href="https://github.com/Ntdpz/NZN-Photo-Studio/releases/latest"><img src="https://img.shields.io/github/v/release/Ntdpz/NZN-Photo-Studio?style=for-the-badge&amp;label=Version&amp;color=ff6b6b" alt="Latest version" /></a>
+    <a href="https://github.com/Ntdpz/NZN-Photo-Studio/releases"><img src="https://img.shields.io/github/downloads/Ntdpz/NZN-Photo-Studio/total?style=for-the-badge&amp;label=Downloads&amp;color=1dd1a1" alt="Total downloads" /></a>
+    <img src="https://img.shields.io/badge/Free-MIT_Source-48dbfb?style=for-the-badge" alt="Free to use, project source under the MIT License" />
+  </p>
+  <br />
+  <a href="https://github.com/Ntdpz/NZN-Photo-Studio/releases/latest"><img src="assets/btn-download-nzn.png" height="80" alt="Download the latest version" /></a>
+  <p><sub>Windows x64 · <a href="https://github.com/Ntdpz/NZN-Photo-Studio/releases">All releases</a></sub></p>
+</div>
 
-![NZN-Frame’s angular owl mascot with photo framing corners](src-tauri/icons/128x128.png)
+---
 
-NZN-Frame (formerly NZN Photo Studio) is an offline desktop app for framing photos, making collages, and printing camera settings on images. It includes **32 templates**, **10 camera logos**, and batch JPEG and PNG export. Image processing runs on your computer, with source files opened read-only.
+## Screenshots
 
-[Download](#download-for-windows) · [Quick start](#quick-start) · [Build from source](#develop-and-build) · [Contribute](#contributing) · [MIT License](LICENSE)
+<div align="center">
+  <a href="docs/images/nzn-frame-v1.3.1-windows.png"><img src="docs/images/nzn-frame-v1.3.1-windows.png" width="240" alt="Dark theme with a Signature Strip preview and Samsung logo" /></a>
+  &nbsp;
+  <a href="assets/screen-2.png"><img src="assets/screen-2.png" width="240" alt="Light theme with the Signature Strip preview and EXIF templates" /></a>
+  &nbsp;
+  <a href="assets/screen-3.png"><img src="assets/screen-3.png" width="240" alt="Polaroid preview with frame appearance controls" /></a>
+</div>
+
+---
+
+## Features
+
+- **32 templates** cover photo frames, EXIF strips, text covers, and collages. Preview your settings and save them as presets.
+- **Editable EXIF captions** display camera and shooting settings alongside a credit. Choose from 10 bundled camera logos, select one from EXIF, or import your own.
+- **Batch JPEG and PNG export** runs locally. The app opens source photos read-only and saves rendered copies to a folder you choose.
+
+---
 
 ## Download for Windows
 
-Under **Assets**, download and run the file ending in `-setup.exe`, or download and extract the file ending in `-portable.zip` and run `NZN Photo Studio.exe` from the extracted folder. Both editions require the Microsoft Edge WebView2 Runtime and save presets in the Windows app data directory. [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
+Both Windows x64 editions require the Microsoft Edge WebView2 Runtime and store presets in the Windows app data directory. [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
 
-[Download the latest Windows x64 release](https://github.com/Ntdpz/NZN-Photo-Studio/releases/latest) · [All releases](https://github.com/Ntdpz/NZN-Photo-Studio/releases)
+| Edition | How to start |
+| --- | --- |
+| Installer | Download and run [`NZN-Photo-Studio-v1.3.1-windows-x64-setup.exe`](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.3.1/NZN-Photo-Studio-v1.3.1-windows-x64-setup.exe). |
+| Portable | Download and extract [`NZN-Photo-Studio-v1.3.1-windows-x64-portable.zip`](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.3.1/NZN-Photo-Studio-v1.3.1-windows-x64-portable.zip), then run `NZN Photo Studio.exe` from the extracted folder. |
 
-This repository contains NZN-Frame v1.3.1. To build it locally, follow [Develop and build](#develop-and-build). For changes by version, see the [changelog](CHANGELOG.md).
+[SHA-256 checksums](https://github.com/Ntdpz/NZN-Photo-Studio/releases/download/v1.3.1/SHA256SUMS.txt) · [Changelog](CHANGELOG.md)
 
 Starting with version 1.3.0, Windows x64 builds show the current version in the header. Use **Check for updates** to compare versions, then **Update & restart** to verify and install the matching GitHub Release package. Portable builds keep a backup until the new app opens. To upgrade from a version earlier than 1.3.0, download and run the newer installer or extract the newer Portable ZIP manually. Windows release filenames and the executable inside the Portable ZIP use the original name for compatibility with the 1.3.0 updater.
-
-## Screenshot
-
-![NZN-Frame in Dark mode on Windows with blue accents and a live Signature Strip preview](docs/images/nzn-frame-v1.3.1-windows.png)
-
-*NZN-Frame 1.3.1 on Windows, showing a Signature Strip preview with a camera logo selected from EXIF.*
-
-Use the sun or moon button in the app header to switch between Light and Dark. The theme changes the interface colors. Each photo frame uses its own template and appearance settings.
 
 ## Quick start
 
@@ -31,7 +56,7 @@ Use the sun or moon button in the app header to switch between Light and Dark. T
 3. Open **Photo text → Camera logo** to use **Auto from EXIF** or select a brand. Fill in **Photographer**, **Location**, or **Caption** as needed.
 4. Click **Export**, choose JPEG or PNG and the output size, then click **Choose folder & export**.
 
-See the [reference-frame map](docs/reference-frames.md) to match a reference image to its template.
+Use the sun or moon button in the header to switch between Light and Dark. Frame colors follow the selected template and appearance settings. [Reference-frame map](docs/reference-frames.md)
 
 ## Templates and controls
 
@@ -149,3 +174,13 @@ The original project source code and documentation are released under the [MIT L
 Bundled typefaces are distributed under their own SIL Open Font License notices. [Noto Sans Thai](src-tauri/assets/OFL-Sans.txt) · [Noto Serif Thai](src-tauri/assets/OFL-Serif.txt)
 
 Bundled camera logos have separate provenance and terms. [Camera logo sources and notices](src-tauri/assets/brands/SOURCES.md)
+
+---
+
+<div align="center">
+  <br />
+  <a href="https://github.com/Ntdpz"><img src="assets/signature-nzn.png" height="65" alt="Created by NZN" /></a>
+  <p><b>Developed by NZN</b><br />
+    <sub><a href="https://github.com/Ntdpz?tab=repositories">More projects by NZN</a> · <a href="LICENSE">MIT License</a></sub>
+  </p>
+</div>
